@@ -1,0 +1,21 @@
+# Build output
+*.exe
+*.dll
+*.pdb
+*.log
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# Personal Bubbl data
+profiles.json
+profiles.json.*
+overlay-layout.log
+
+# OS / editor
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vscode/
