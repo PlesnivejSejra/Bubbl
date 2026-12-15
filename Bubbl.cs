@@ -5,6 +5,7 @@ using System.IO;
 using Path = System.IO.Path;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -25,6 +26,21 @@ namespace Bubbl {
   [StructLayout(LayoutKind.Sequential)] internal struct RECT {public int L,T,R,B;}
   [StructLayout(LayoutKind.Sequential)] internal struct MONITORINFO {public int cbSize;public RECT monitor,work;public int flags;}
   [DllImport("user32.dll")] internal static extern IntPtr GetForegroundWindow();
+  internal delegate bool EnumWindowProc(IntPtr h,IntPtr parameter);
+  [DllImport("user32.dll")] [return:MarshalAs(UnmanagedType.Bool)] internal static extern bool EnumWindows(EnumWindowProc callback,IntPtr parameter);
+  [DllImport("user32.dll")] internal static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] internal static extern IntPtr GetShellWindow();
+  [DllImport("user32.dll",CharSet=CharSet.Unicode)] internal static extern int GetWindowText(IntPtr h,StringBuilder text,int count);
+  [DllImport("dwmapi.dll",EntryPoint="DwmGetWindowAttribute")] static extern int DwmGetWindowIntAttribute(IntPtr h,int attr,out int value,int size);
+  [DllImport("kernel32.dll",SetLastError=true)] static extern IntPtr OpenProcess(uint access,bool inherit,uint pid);
+  [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)] static extern bool QueryFullProcessImageName(IntPtr process,uint flags,StringBuilder name,ref int size);
+  [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
+  internal static bool IsCloaked(IntPtr h){try{int value;return DwmGetWindowIntAttribute(h,14,out value,4)==0&&value!=0;}catch{return false;}}
+  internal static string ProcessPath(uint pid){
+   IntPtr handle=IntPtr.Zero;
+   try{handle=OpenProcess(0x1000,false,pid);if(handle!=IntPtr.Zero){int size=32768;var buffer=new StringBuilder(size);if(QueryFullProcessImageName(handle,0,buffer,ref size)&&size>0)return buffer.ToString();}}catch{}finally{if(handle!=IntPtr.Zero)CloseHandle(handle);}
+   try{using(var proc=Process.GetProcessById((int)pid))return proc.MainModule.FileName;}catch{return null;}
+  }
   [DllImport("user32.dll")] internal static extern uint GetWindowThreadProcessId(IntPtr h,out uint p);
   [DllImport("user32.dll")] internal static extern bool GetWindowRect(IntPtr h,out RECT r);
   [DllImport("user32.dll")] internal static extern IntPtr MonitorFromWindow(IntPtr h,uint flags);
@@ -39,6 +55,34 @@ namespace Bubbl {
   internal static bool CaptionBounds(IntPtr h,RECT window,out RECT r){r=new RECT();try{return DwmGetWindowAttribute(h,5,out r,Marshal.SizeOf(typeof(RECT)))==0&&r.L>=0&&r.R>r.L&&r.R<=window.R-window.L+16&&r.B>r.T&&r.T>=-16&&r.B<150;}catch{return false;}}
   internal static MONITORINFO Monitor(IntPtr h){var m=new MONITORINFO();m.cbSize=Marshal.SizeOf(typeof(MONITORINFO));GetMonitorInfo(MonitorFromWindow(h,2),ref m);return m;}
   internal static bool Fullscreen(IntPtr h){RECT r; if(!GetWindowRect(h,out r))return false;var m=Monitor(h).monitor;bool cover=Math.Abs(r.L-m.L)<=8&&Math.Abs(r.T-m.T)<=8&&Math.Abs(r.R-m.R)<=8&&Math.Abs(r.B-m.B)<=8;return cover&&(GetWindowLong(h,-16)&0x00C00000)==0;}
+ }
+ internal sealed class RunningApp {
+  internal string Path,Name;
+  internal readonly List<string> Titles=new List<string>();
+  internal ImageSource Icon;
+ }
+ internal static class RunningApps {
+  internal static ImageSource Icon(string path){try{using(var icon=System.Drawing.Icon.ExtractAssociatedIcon(path)){if(icon==null)return null;var image=Imaging.CreateBitmapSourceFromHIcon(icon.Handle,Int32Rect.Empty,System.Windows.Media.Imaging.BitmapSizeOptions.FromWidthAndHeight(32,32));image.Freeze();return image;}}catch{return null;}}
+  internal static string Name(string path){try{var info=FileVersionInfo.GetVersionInfo(path);if(!String.IsNullOrWhiteSpace(info.FileDescription))return info.FileDescription.Trim();if(!String.IsNullOrWhiteSpace(info.ProductName))return info.ProductName.Trim();}catch{}return System.IO.Path.GetFileNameWithoutExtension(path);}
+  internal static List<RunningApp> Scan(uint self,Dictionary<string,RunningApp> metadata,out int unavailable){
+   var paths=new Dictionary<uint,string>();var found=new Dictionary<string,RunningApp>(StringComparer.OrdinalIgnoreCase);int skipped=0;IntPtr shell=Native.GetShellWindow();
+   Native.EnumWindows((h,arg)=>{try{
+    if(h==shell||!Native.IsWindowVisible(h)||(Native.GetWindowLong(h,-20)&0x80)!=0||Native.IsCloaked(h))return true;
+    var text=new StringBuilder(2048);if(Native.GetWindowText(h,text,text.Capacity)<=0)return true;string title=text.ToString().Trim();if(title.Length==0)return true;
+    uint pid;Native.GetWindowThreadProcessId(h,out pid);if(pid==0||pid==self)return true;
+    string path;if(!paths.TryGetValue(pid,out path)){path=Native.ProcessPath(pid);paths[pid]=path;}
+    if(String.IsNullOrEmpty(path)||!path.EndsWith(".exe",StringComparison.OrdinalIgnoreCase)||!File.Exists(path)){skipped++;return true;}
+    string exe=System.IO.Path.GetFileName(path);
+    // Shared UWP hosts do not uniquely identify the application.
+    if(String.Equals(exe,"ApplicationFrameHost.exe",StringComparison.OrdinalIgnoreCase)||String.Equals(exe,"WWAHost.exe",StringComparison.OrdinalIgnoreCase)){skipped++;return true;}
+    RunningApp item;if(!found.TryGetValue(path,out item)){
+     RunningApp meta;if(!metadata.TryGetValue(path,out meta)){meta=new RunningApp{Path=path,Name=Name(path),Icon=Icon(path)};metadata[path]=meta;}
+     item=new RunningApp{Path=path,Name=meta.Name,Icon=meta.Icon};found.Add(path,item);
+    }
+    item.Titles.Add(title);
+   }catch{skipped++;}return true;},IntPtr.Zero);
+   unavailable=skipped;return found.Values.OrderBy(a=>a.Name,StringComparer.CurrentCultureIgnoreCase).ThenBy(a=>a.Path,StringComparer.OrdinalIgnoreCase).ToList();
+  }
  }
  internal static class Store {
   internal static string Dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Bubbl");
@@ -149,7 +193,7 @@ namespace Bubbl {
    }
    bool dockMoved=UpdateDock();if(changed||force||dockMoved)Render();return changed||force||dockMoved;
   }
-  static ImageSource GetIcon(Profile p){try{if(String.IsNullOrEmpty(p.exe))return null;using(var icon=System.Drawing.Icon.ExtractAssociatedIcon(p.exe)){if(icon==null)return null;var image=Imaging.CreateBitmapSourceFromHIcon(icon.Handle,Int32Rect.Empty,System.Windows.Media.Imaging.BitmapSizeOptions.FromWidthAndHeight(32,32));image.Freeze();return image;}}catch{return null;}}
+  static ImageSource GetIcon(Profile p){return String.IsNullOrEmpty(p.exe)?null:RunningApps.Icon(p.exe);}
   bool UpdateDock(){
    bool old=dockValid;Point prev=dock;dockValid=false;
    if(!Preview&&targetWindow!=IntPtr.Zero&&IsVisible){
@@ -276,21 +320,61 @@ namespace Bubbl {
   void AddMenu(string title,Action a){var item=new MenuItem{Header=title};item.Click+=(s,e)=>Dispatcher.BeginInvoke(a,DispatcherPriority.Background);menu.Items.Add(item);}
  }
  internal class Controller {
-  readonly Application app; readonly Database db; readonly Overlay overlay; readonly Window manager; readonly ListBox list; readonly Forms.NotifyIcon tray; readonly DispatcherTimer timer; bool preview, exiting; IntPtr lastTarget; uint self=(uint)Process.GetCurrentProcess().Id; uint cachedPid; string cachedPath; DateTime cachedAt;
+  readonly Application app; readonly Database db; readonly Overlay overlay; readonly Window manager; readonly ListBox list,runningList; readonly TextBlock runningStatus; readonly Button addRunning; readonly DispatcherTimer runningTimer;
+  readonly Dictionary<string,RunningApp> runningMetadata=new Dictionary<string,RunningApp>(StringComparer.OrdinalIgnoreCase); string runningSignature;
+  readonly Forms.NotifyIcon tray; readonly DispatcherTimer timer; bool preview, exiting; IntPtr lastTarget; uint self=(uint)Process.GetCurrentProcess().Id; uint cachedPid; string cachedPath; DateTime cachedAt;
   internal Controller(Application app){this.app=app;db=Store.Load();overlay=new Overlay(Save,()=>{preview=false;overlayHide();ShowManager();});
    var main=new DockPanel{Margin=new Thickness(25)};var header=new StackPanel{Margin=new Thickness(0,0,0,18)};header.Children.Add(Ui.Text("Bubbl.",32));header.Children.Add(Ui.Text("Poznámky, které patří k tvým aplikacím.",14));DockPanel.SetDock(header,Dock.Top);main.Children.Add(header);
-   var footer=new StackPanel();var actions=new WrapPanel();actions.Children.Add(Ui.Btn("Přidat program",Add));actions.Children.Add(Ui.Btn("Spustit",Launch));actions.Children.Add(Ui.Btn("Import JSON",Import));actions.Children.Add(Ui.Btn("Export JSON",Export));actions.Children.Add(Ui.Btn("Nastavení profilu",EditProfile));actions.Children.Add(Ui.Btn("Odstranit",Remove));actions.Children.Add(Ui.Btn("Vyzkoušet bubliny",Demo));actions.Children.Add(Ui.Btn("Skrýt do lišty",()=>manager.Hide()));footer.Children.Add(actions);var startup=new CheckBox{Content="Spouštět Bubbl při přihlášení do Windows",Foreground=Ui.B("#CBD8DD"),Margin=new Thickness(0,10,0,10),IsChecked=StartupEnabled()};startup.Click+=(s,e)=>{try{SetStartup(startup.IsChecked==true);}catch(Exception ex){MessageBox.Show(ex.Message,"Bubbl");startup.IsChecked=StartupEnabled();}};footer.Children.Add(startup);footer.Children.Add(Ui.Text("Kliknutím na ikonu u ovládání okna otevřeš poznámky. Při přepnutí programu nebo fullscreenu se skryjí.",12));DockPanel.SetDock(footer,Dock.Bottom);main.Children.Add(footer);
-   list=new ListBox{Background=Ui.B("#10191F"),Foreground=Ui.B("#E3F0F0"),BorderBrush=Ui.B("#344650"),Padding=new Thickness(8),Margin=new Thickness(0,0,0,18)};list.MouseDoubleClick+=(s,e)=>Launch();main.Children.Add(list);
-   manager=Ui.Dialog("Bubbl · aplikace",main,680,550);manager.ShowInTaskbar=true;manager.ResizeMode=ResizeMode.CanResize;manager.MinWidth=570;manager.MinHeight=500;manager.Closing+=(s,e)=>{if(!exiting){e.Cancel=true;manager.Hide();}};
+   var footer=new StackPanel();var actions=new WrapPanel();actions.Children.Add(Ui.Btn("Vybrat EXE ručně",Add));actions.Children.Add(Ui.Btn("Spustit",Launch));actions.Children.Add(Ui.Btn("Import JSON",Import));actions.Children.Add(Ui.Btn("Export JSON",Export));actions.Children.Add(Ui.Btn("Nastavení profilu",EditProfile));actions.Children.Add(Ui.Btn("Odstranit",Remove));actions.Children.Add(Ui.Btn("Vyzkoušet bubliny",Demo));actions.Children.Add(Ui.Btn("Skrýt do lišty",()=>manager.Hide()));footer.Children.Add(actions);var startup=new CheckBox{Content="Spouštět Bubbl při přihlášení do Windows",Foreground=Ui.B("#CBD8DD"),Margin=new Thickness(0,10,0,10),IsChecked=StartupEnabled()};startup.Click+=(s,e)=>{try{SetStartup(startup.IsChecked==true);}catch(Exception ex){MessageBox.Show(ex.Message,"Bubbl");startup.IsChecked=StartupEnabled();}};footer.Children.Add(startup);footer.Children.Add(Ui.Text("Kliknutím na ikonu u ovládání okna otevřeš poznámky. Při přepnutí programu nebo fullscreenu se skryjí.",12));DockPanel.SetDock(footer,Dock.Bottom);main.Children.Add(footer);
+   var columns=new Grid{Margin=new Thickness(0,0,0,14)};columns.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});columns.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(18)});columns.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1.2,GridUnitType.Star)});
+   var savedPanel=new DockPanel();var savedHead=Ui.Text("Moje aplikace",18);savedHead.Margin=new Thickness(0,0,0,9);DockPanel.SetDock(savedHead,Dock.Top);savedPanel.Children.Add(savedHead);
+   list=new ListBox{Background=Ui.B("#10191F"),Foreground=Ui.B("#E3F0F0"),BorderBrush=Ui.B("#344650"),Padding=new Thickness(5)};list.MouseDoubleClick+=(s,e)=>Launch();savedPanel.Children.Add(list);columns.Children.Add(savedPanel);
+   var runningPanel=new DockPanel();Grid.SetColumn(runningPanel,2);columns.Children.Add(runningPanel);
+   var runningHead=Ui.Text("Právě otevřené aplikace",18);runningHead.Margin=new Thickness(0,0,0,6);DockPanel.SetDock(runningHead,Dock.Top);runningPanel.Children.Add(runningHead);
+   var runningHint=Ui.Text("Dvojklikem přidáš program bez hledání EXE.",12);runningHint.Margin=new Thickness(0,0,0,8);DockPanel.SetDock(runningHint,Dock.Top);runningPanel.Children.Add(runningHint);
+   var runningFooter=new StackPanel{Margin=new Thickness(0,8,0,0)};var runningActions=new WrapPanel();addRunning=Ui.Btn("Přidat vybranou",AddRunning);addRunning.IsEnabled=false;runningActions.Children.Add(addRunning);runningActions.Children.Add(Ui.Btn("Obnovit",()=>RefreshRunning(true)));runningFooter.Children.Add(runningActions);runningStatus=Ui.Text("Načítání oken…",11);runningFooter.Children.Add(runningStatus);DockPanel.SetDock(runningFooter,Dock.Bottom);runningPanel.Children.Add(runningFooter);
+   runningList=new ListBox{Background=Ui.B("#10191F"),Foreground=Ui.B("#E3F0F0"),BorderBrush=Ui.B("#344650"),Padding=new Thickness(5)};
+   ScrollViewer.SetHorizontalScrollBarVisibility(runningList,ScrollBarVisibility.Disabled);runningList.SelectionChanged+=(s,e)=>UpdateRunningButton();runningList.MouseDoubleClick+=(s,e)=>{var source=e.OriginalSource as DependencyObject;if(source!=null&&ItemsControl.ContainerFromElement(runningList,source) is ListBoxItem)AddRunning();};runningPanel.Children.Add(runningList);main.Children.Add(columns);
+   manager=Ui.Dialog("Bubbl · aplikace",main,880,600);manager.ShowInTaskbar=true;manager.ResizeMode=ResizeMode.CanResize;manager.MinWidth=710;manager.MinHeight=520;manager.Closing+=(s,e)=>{if(!exiting){e.Cancel=true;manager.Hide();}};
    tray=new Forms.NotifyIcon{Icon=System.Drawing.SystemIcons.Application,Text="Bubbl",Visible=true};var menu=new Forms.ContextMenuStrip();menu.Items.Add("Otevřít přehled",null,(s,e)=>ShowManager());menu.Items.Add("Vyzkoušet bubliny",null,(s,e)=>Demo());menu.Items.Add("Skrýt ukázku",null,(s,e)=>{preview=false;overlayHide();});menu.Items.Add("Ukončit Bubbl",null,(s,e)=>Exit());tray.ContextMenuStrip=menu;tray.DoubleClick+=(s,e)=>ShowManager();
-   timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(250)};timer.Tick+=(s,e)=>Poll();timer.Start();Refresh();ShowManager();
+   timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(250)};timer.Tick+=(s,e)=>Poll();timer.Start();runningTimer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(3)};runningTimer.Tick+=(s,e)=>{if(!exiting&&manager.IsVisible&&manager.WindowState!=WindowState.Minimized&&manager.IsActive)RefreshRunning(false);};runningTimer.Start();manager.Activated+=(s,e)=>RefreshRunning(false);Refresh();ShowManager();
   }
   void overlayHide(){overlay.Conceal();}
-  void Save(){try{if(db.profiles.Any(p=>!Store.Valid(p.nodes)))return;db.version=2;Store.Save(db);Refresh();}catch(Exception e){MessageBox.Show("Uložení selhalo: "+e.Message,"Bubbl");}}
+  void Save(){try{if(db.profiles.Any(p=>!Store.Valid(p.nodes)))return;db.version=2;Store.Save(db);Refresh();if(manager.IsVisible&&manager.IsActive)RefreshRunning(false);}catch(Exception e){MessageBox.Show("Uložení selhalo: "+e.Message,"Bubbl");}}
   Profile Selected(){var item=list.SelectedItem as ListBoxItem;return item==null?null:item.Tag as Profile;}
   void Refresh(){var current=Selected();list.Items.Clear();foreach(var p in db.profiles){int count=p.nodes.Count(n=>n.id!="root"&&!n.done);var stack=new StackPanel{Margin=new Thickness(7)};stack.Children.Add(Ui.Text(p.name+"   ·   "+count+" otevřených",16));stack.Children.Add(Ui.Text(String.IsNullOrEmpty(p.exe)?"Ukázkový profil":p.exe,11));var item=new ListBoxItem{Content=stack,Tag=p};list.Items.Add(item);if(current==p)item.IsSelected=true;}if(list.SelectedIndex<0&&list.Items.Count>0)list.SelectedIndex=0;}
-  void ShowManager(){if(overlay.Busy)return;preview=false;overlayHide();Refresh();if(!manager.IsVisible)manager.Show();if(manager.WindowState==WindowState.Minimized)manager.WindowState=WindowState.Normal;manager.Activate();}
+  void ShowManager(){if(overlay.Busy)return;preview=false;overlayHide();Refresh();if(!manager.IsVisible)manager.Show();if(manager.WindowState==WindowState.Minimized)manager.WindowState=WindowState.Normal;manager.Activate();RefreshRunning(true);}
   void Add(){var dialog=new OpenFileDialog{Title="Vyber spustitelný soubor programu nebo hry",Filter="Programy (*.exe)|*.exe",CheckFileExists=true};if(dialog.ShowDialog(manager)!=true)return;var path=dialog.FileName;if(db.profiles.Any(p=>String.Equals(p.exe,path,StringComparison.OrdinalIgnoreCase))){MessageBox.Show("Tento program už má profil.","Bubbl");return;}var name=Path.GetFileNameWithoutExtension(path);var pnew=new Profile{id=Guid.NewGuid().ToString("N"),name=name,exe=path,args="",nodes=new List<Note>{new Note{id="root",text=name,x=500,y=330}}};db.profiles.Add(pnew);Save();foreach(ListBoxItem i in list.Items)if(i.Tag==pnew)i.IsSelected=true;EditProfile();}
+  Profile FindProfile(string path){return db.profiles.FirstOrDefault(p=>String.Equals(p.exe,path,StringComparison.OrdinalIgnoreCase));}
+  RunningApp SelectedRunning(){var item=runningList.SelectedItem as ListBoxItem;return item==null?null:item.Tag as RunningApp;}
+  void UpdateRunningButton(){var a=SelectedRunning();addRunning.IsEnabled=a!=null;addRunning.Content=a!=null&&FindProfile(a.Path)!=null?"Zobrazit profil":"Přidat vybranou";}
+  void SelectProfile(Profile p){foreach(ListBoxItem item in list.Items)if(item.Tag==p){list.SelectedItem=item;list.ScrollIntoView(item);break;}}
+  void AddRunning(){
+   var a=SelectedRunning();if(a==null)return;var existing=FindProfile(a.Path);if(existing!=null){SelectProfile(existing);list.Focus();return;}
+   if(!File.Exists(a.Path)){RefreshRunning(true);MessageBox.Show("EXE soubor již není dostupný.","Bubbl");return;}
+   var p=new Profile{id=Guid.NewGuid().ToString("N"),name=a.Name,exe=a.Path,args="",nodes=new List<Note>{new Note{id="root",text=a.Name,x=500,y=330}}};
+   db.profiles.Add(p);Save();SelectProfile(p);UpdateRunningButton();
+  }
+  void RefreshRunning(bool force){
+   if(exiting||!manager.IsVisible)return;
+   try{
+    int unavailable;var apps=RunningApps.Scan(self,runningMetadata,out unavailable);
+    string signature=Store.Json.Serialize(apps.Select(a=>new {a.Path,a.Name,Titles=a.Titles.OrderBy(t=>t).ToArray(),Added=FindProfile(a.Path)!=null}).ToArray());
+    runningStatus.Text=apps.Count==0?"Žádné dostupné aplikace. Otevři program a obnov seznam.":apps.Count+" aplikací · automatická obnova každé 3 s";
+    if(unavailable>0)runningStatus.Text+=" · "+unavailable+" oken bez dostupného samostatného EXE";
+    if(!force&&signature==runningSignature)return;
+    runningSignature=signature;var selected=SelectedRunning();string selectedPath=selected==null?null:selected.Path;runningList.Items.Clear();
+    foreach(var a in apps){
+     bool added=FindProfile(a.Path)!=null;var row=new Grid{Margin=new Thickness(5,6,5,6)};row.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(40)});row.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});
+     if(a.Icon!=null)row.Children.Add(new Image{Source=a.Icon,Width=28,Height=28,HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Center});else row.Children.Add(new Ellipse{Width=24,Height=24,Fill=Ui.B("#40565E"),HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Center});
+     var stack=new StackPanel();Grid.SetColumn(stack,1);row.Children.Add(stack);stack.Children.Add(new TextBlock{Text=a.Name,FontSize=14,Foreground=Ui.B("#E3F0F0"),TextTrimming=TextTrimming.CharacterEllipsis});
+     string caption=a.Titles[0]+(a.Titles.Count>1?"  (+"+(a.Titles.Count-1)+" dalších oken)":"");stack.Children.Add(new TextBlock{Text=caption,Foreground=Ui.B("#AABCC4"),FontSize=11,TextTrimming=TextTrimming.CharacterEllipsis});
+     if(added)stack.Children.Add(new TextBlock{Text="Profil již existuje",FontSize=11,Foreground=Ui.B("#8FD5CD")});
+     var item=new ListBoxItem{Content=row,Tag=a,HorizontalContentAlignment=HorizontalAlignment.Stretch,ToolTip=a.Path+"\n"+String.Join("\n",a.Titles.ToArray())};runningList.Items.Add(item);if(String.Equals(a.Path,selectedPath,StringComparison.OrdinalIgnoreCase))item.IsSelected=true;
+    }
+    UpdateRunningButton();
+   }catch(Exception e){runningStatus.Text="Načtení oken selhalo: "+e.Message;runningSignature=null;}
+  }
   void EditProfile(){var p=Selected();if(p==null)return;var panel=new StackPanel{Margin=new Thickness(20)};panel.Children.Add(Ui.Text("Název profilu"));var name=Ui.Field(p.name);panel.Children.Add(name);panel.Children.Add(Ui.Text("Cesta k EXE (prázdná pro ukázku)"));var exe=Ui.Field(p.exe);panel.Children.Add(exe);panel.Children.Add(Ui.Text("Argumenty spuštění (volitelné)"));var args=Ui.Field(p.args);panel.Children.Add(args);var w=Ui.Dialog("Bubbl · profil",panel,510,340);w.Owner=manager;var row=new WrapPanel();panel.Children.Add(row);row.Children.Add(Ui.Btn("Uložit",()=>{if(String.IsNullOrWhiteSpace(name.Text))return;string path=exe.Text.Trim();if(path!=""&&!File.Exists(path)){MessageBox.Show("EXE soubor nebyl nalezen.");return;}if(path!=""&&db.profiles.Any(a=>a!=p&&String.Equals(a.exe,path,StringComparison.OrdinalIgnoreCase))){MessageBox.Show("Tento EXE už má profil.");return;}var root=p.nodes.First(n=>n.id=="root");if(root.text==p.name)root.text=name.Text.Trim();p.name=name.Text.Trim();p.exe=path;p.args=args.Text;Save();w.Close();}));row.Children.Add(Ui.Btn("Zrušit",()=>w.Close()));w.ShowDialog();}
   void Launch(){var p=Selected();if(p==null)return;if(String.IsNullOrEmpty(p.exe)){Preview(p);return;}try{Process.Start(new ProcessStartInfo(p.exe,p.args??""){WorkingDirectory=Path.GetDirectoryName(p.exe),UseShellExecute=true});manager.Hide();}catch(Exception e){MessageBox.Show(e.Message,"Bubbl · spuštění");}}
   void Remove(){var p=Selected();if(p==null)return;if(MessageBox.Show("Odstranit profil a všechny jeho poznámky?","Bubbl",MessageBoxButton.YesNo)==MessageBoxResult.Yes){db.profiles.Remove(p);Save();}}
@@ -298,12 +382,12 @@ namespace Bubbl {
   void Export(){var p=Selected();if(p==null)return;var f=new SaveFileDialog{Filter="JSON (*.json)|*.json",FileName="bubbl-notes.json"};if(f.ShowDialog(manager)!=true)return;try{File.WriteAllText(f.FileName,Store.Json.Serialize(new {version=2,nodes=p.nodes,layoutWidth=p.layoutWidth,layoutHeight=p.layoutHeight}));}catch(Exception e){MessageBox.Show(e.Message,"Bubbl · export");}}
   void Demo(){if(overlay.Busy)return;var p=db.profiles.FirstOrDefault(x=>x.id=="demo");if(p==null){try{var path=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Ukazka.json");p=new Profile{id="demo",name="Ukázka · Saladin",exe="",args="",nodes=Store.ReadNotes(path)};db.profiles.Add(p);Save();}catch(Exception e){MessageBox.Show(e.Message,"Bubbl · ukázka");return;}}Preview(p);}
   void Preview(Profile p){if(overlay.Busy)return;preview=true;IntPtr target=new WindowInteropHelper(manager).Handle;if(target==IntPtr.Zero)target=Native.GetForegroundWindow();manager.Hide();lastTarget=target;overlay.Present(p,target,true);}
-  string Exe(uint pid){if(pid==cachedPid&&(DateTime.UtcNow-cachedAt).TotalSeconds<3)return cachedPath;cachedPid=pid;cachedAt=DateTime.UtcNow;cachedPath=null;try{using(var proc=Process.GetProcessById((int)pid))cachedPath=proc.MainModule.FileName;}catch{}return cachedPath;}
+  string Exe(uint pid){if(pid==cachedPid&&(DateTime.UtcNow-cachedAt).TotalSeconds<3)return cachedPath;cachedPid=pid;cachedAt=DateTime.UtcNow;cachedPath=Native.ProcessPath(pid);return cachedPath;}
   void Poll(){if(exiting||overlay.Busy)return;if(preview){overlay.RefreshDesktop();return;}IntPtr h=Native.GetForegroundWindow();if(h==IntPtr.Zero){overlayHide();return;}uint pid;Native.GetWindowThreadProcessId(h,out pid);if(pid==self){if(manager.IsActive)overlayHide();return;}if(Native.IsIconic(h)||Native.Fullscreen(h)){overlayHide();return;}var path=Exe(pid);var p=path==null?null:db.profiles.FirstOrDefault(a=>!String.IsNullOrEmpty(a.exe)&&String.Equals(a.exe,path,StringComparison.OrdinalIgnoreCase));if(p==null){overlayHide();return;}lastTarget=h;overlay.Present(p,h,false);}
   const string RunKey=@"Software\Microsoft\Windows\CurrentVersion\Run";
   bool StartupEnabled(){using(var k=Registry.CurrentUser.OpenSubKey(RunKey)){return k!=null&&k.GetValue("Bubbl")!=null;}}
   void SetStartup(bool enable){using(var k=Registry.CurrentUser.CreateSubKey(RunKey)){if(enable)k.SetValue("Bubbl","\""+Process.GetCurrentProcess().MainModule.FileName+"\"",RegistryValueKind.String);else k.DeleteValue("Bubbl",false);}}
-  void Exit(){exiting=true;timer.Stop();tray.Visible=false;tray.Dispose();app.Shutdown();}
+  void Exit(){exiting=true;timer.Stop();runningTimer.Stop();tray.Visible=false;tray.Dispose();app.Shutdown();}
  }
  public static class Program {
   [STAThread] public static void Main(){bool first;using(var mutex=new System.Threading.Mutex(true,"Local\\BubblDesktop01",out first)){if(!first){MessageBox.Show("Bubbl už běží. Najdeš ho v systémové liště.","Bubbl");return;}try{Native.SetProcessDPIAware();var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};app.DispatcherUnhandledException+=(s,e)=>{MessageBox.Show(e.Exception.ToString(),"Bubbl · chyba");e.Handled=true;};var controller=new Controller(app);app.Run();GC.KeepAlive(controller);}catch(Exception e){MessageBox.Show(e.ToString(),"Bubbl · chyba spuštění");}}}

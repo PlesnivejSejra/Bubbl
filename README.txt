@@ -1,4 +1,4 @@
-﻿BUBBL 0.3 — plovoucí strom poznámek pro Windows
+﻿BUBBL 0.4 — plovoucí strom poznámek pro Windows
 ================================================
 
 AKTUALIZACE
@@ -6,11 +6,29 @@ AKTUALIZACE
 2. Rozbal nový ZIP celý do nové složky. Při přepsání původní složky
    spusť Sestavit.cmd, aby se přepsalo staré EXE.
 3. V nové složce spusť Spustit.cmd. První spuštění sestaví Bubbl.exe.
-4. Poznámky i profily z 0.2 se načtou ze stejného souboru:
+4. Poznámky i profily z 0.2/0.3 se načtou ze stejného souboru:
    %LOCALAPPDATA%\Bubbl\profiles.json. Při prvním uložení se vytvoří
    také záloha profiles.json.pre-v03. Starší verzi nepoužívej nad novým
    formátem pozic; pro návrat obnov tuto zálohu.
 5. Autostart při změně složky vypni a znovu zapni v nové verzi.
+
+NOVINKY 0.4
+- Hlavní okno má dva seznamy: Moje aplikace a Právě otevřené aplikace.
+- Bubbl načítá viditelná okna Windows (včetně minimalizovaných),
+  jejich názvy a skutečné cesty k EXE přímo z běžících procesů.
+  Více oken stejného EXE se zobrazí jako jedna aplikace.
+- Dvojklik na aplikaci v pravém seznamu nebo Přidat vybranou vytvoří
+  profil s hlavní bublinou, bez dialogu pro vyhledávání souboru.
+  Již přidaná aplikace se označí a dvojklik vybere existující profil.
+- Seznam ukazuje ikonu EXE, název aplikace, název okna a v tooltipu
+  cestu k EXE a názvy oken. Obnovuje se při otevření/aktivaci přehledu
+  a každé 3 sekundy, dokud je přehled aktivní. Lze obnovit i ručně.
+- Ruční výběr EXE zůstává pro dosud nespouštěné programy.
+- Okna bez dostupné cesty k EXE nebo okna sdílených hostitelů UWP
+  se nepřidávají automaticky; počet takových oken se zobrazí pod seznamem.
+  Spuštění některých her i nadále vyžaduje launcher nebo argumenty,
+  které lze doplnit v nastavení profilu. Bubbl je sám neodhadne.
+- Formát poznámek z 0.3 se nemění. Ovládání overlaye zůstává stejné.
 
 NOVINKY 0.3
 - Ctrl + kolečko nad poznámkovou bublinou: změní jen její velikost,
@@ -45,7 +63,8 @@ OVLÁDÁNÍ
   Ukončení přes pravé tlačítko na bublině nebo tray menu.
 
 PROFILY A DATA
-Přidat program > vyber skutečný EXE. Spustit otevře program; při aktivaci
+Dvojklik v seznamu otevřených aplikací přidá profil. Vybrat EXE ručně
+slouží pro ostatní programy. Spustit otevře program; při aktivaci
 jeho okna se objeví ikona. Při přepnutí nebo fullscreenu se overlay skrývá.
 Import JSON nahradí vybraný strom po potvrzení. Export uloží jeden strom.
 Data: %LOCALAPPDATA%\Bubbl\profiles.json; záloha profiles.json.bak.
