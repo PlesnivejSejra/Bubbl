@@ -1,4 +1,4 @@
-﻿BUBBL 0.7 — plovoucí strom poznámek pro Windows
+﻿BUBBL 0.7.1 — plovoucí strom poznámek pro Windows
 ================================================
 
 AKTUALIZACE
@@ -11,6 +11,10 @@ AKTUALIZACE
    také záloha profiles.json.pre-v03. Starší verzi nepoužívej nad novým
    formátem pozic; pro návrat obnov tuto zálohu.
 5. Autostart při změně složky vypni a znovu zapni v nové verzi.
+
+OPRAVA 0.7.1
+- Opraveny dve kolize nazvu lokalnich promennych (CS0136).
+- Funkce a format dat jsou beze zmeny.
 
 NOVINKY 0.7
 - Strom se rozbaluje a sbaluje animací (220 ms); potomci při tažení
