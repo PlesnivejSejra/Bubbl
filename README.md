@@ -8,7 +8,7 @@ Bubbl je minimalistický správce poznámek navázaných na aplikace a hry. Mís
 
 ## Stav projektu
 
-Poslední připravená verze: **0.7.1** (oprava dvou chyb kompilace CS0136). Verze 0.6 byla uživatelem potvrzena jako funkční; verze 0.7.1 ještě nemá potvrzený běh ve Windows. Historie Git je rekonstrukcí dochovaných snímků, ne původními commity. Podrobnosti viz [CHANGELOG](CHANGELOG.md) a [historie importu](docs/HISTORIE.md).
+Poslední připravená verze: **0.7.1** (oprava dvou chyb kompilace CS0136). Verze 0.7.1 byla uživatelem potvrzena jako funkční ve Windows. Historie Git je rekonstrukcí dochovaných snímků, ne původními commity. Podrobnosti viz [CHANGELOG](CHANGELOG.md) a [historie importu](docs/HISTORIE.md).
 
 ## Funkce
 
@@ -67,4 +67,8 @@ Rychlý klik a zápis. Žádné trvalé ovládací prvky na bublinách, povinný
 
 ## Známá omezení
 
-Fullscreen se rozpoznává odhadem. Smíšené DPI, kompatibilita s různými titulky oken a průchod kliků kolem spojnic vyžadují praktické ověření. WPF nebylo ve vývojovém linuxovém prostředí spuštěno. Automatický build nenahrazuje test interakce s okny Windows. Licence zatím nebyla vlastníkem zvolena.
+Fullscreen se rozpoznává odhadem. Smíšené DPI, kompatibilita s různými titulky oken a průchod kliků kolem spojnic vyžadují praktické ověření. WPF nebylo ve vývojovém linuxovém prostředí spuštěno. Automatický build nenahrazuje test interakce s okny Windows.
+
+## Licence
+
+Bubbl je dostupný pod licencí [MIT](LICENSE).
