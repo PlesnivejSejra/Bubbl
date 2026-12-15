@@ -1,4 +1,4 @@
-﻿BUBBL 0.4 — plovoucí strom poznámek pro Windows
+﻿BUBBL 0.5 — plovoucí strom poznámek pro Windows
 ================================================
 
 AKTUALIZACE
@@ -11,6 +11,17 @@ AKTUALIZACE
    také záloha profiles.json.pre-v03. Starší verzi nepoužívej nad novým
    formátem pozic; pro návrat obnov tuto zálohu.
 5. Autostart při změně složky vypni a znovu zapni v nové verzi.
+
+NOVINKY 0.5
+- Vlastní ikona Bubbl (Bubbl.ico, také PNG) je součástí EXE, hlavního
+  okna, hlavního panelu a ikony v systémové liště.
+- Moje aplikace: ikona programu, počet všech poznámek, otevřených
+  a dokončených. Kořenová bublina se do počtu nezahrnuje.
+- Jedním klikem vybereš profil a zobrazíš jeho poznámky ve středním
+  panelu. Hierarchie je rozbalená, větve lze sbalit. Hotové poznámky
+  jsou zelené a přeškrtnuté. Náhled je pouze pro čtení.
+- Dvojklik nebo Spustit otevře program; seznam otevřených aplikací
+  zůstává vpravo. Formát dat a overlay jsou beze změny.
 
 NOVINKY 0.4
 - Hlavní okno má dva seznamy: Moje aplikace a Právě otevřené aplikace.
