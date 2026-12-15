@@ -1,51 +1,48 @@
-﻿BUBBL 0.2 — plovoucí strom poznámek pro Windows
+﻿BUBBL 0.3 — plovoucí strom poznámek pro Windows
 ================================================
 
-AKTUALIZACE Z 0.1
+AKTUALIZACE
 1. Ukonči staré Bubbl přes ikonu u hodin > Ukončit Bubbl.
-2. Rozbal nový ZIP celý do nové složky. Můžeš také přepsat zdrojové
-   soubory v původní složce, ale v tom případě spusť Sestavit.cmd,
-   aby se přepsalo staré EXE.
+2. Rozbal nový ZIP celý do nové složky. Při přepsání původní složky
+   spusť Sestavit.cmd, aby se přepsalo staré EXE.
 3. V nové složce spusť Spustit.cmd. První spuštění sestaví Bubbl.exe.
-4. Poznámky i profily z 0.1 se zachovávají: obě verze používají stejný
-   soubor %LOCALAPPDATA%\Bubbl\profiles.json. Doporučujeme zálohu.
-5. Pokud máš zapnutý autostart a používáš novou složku, vypni a znovu
-   zapni autostart v novém Bubbl, aby Windows spouštěly nové EXE.
+4. Poznámky i profily z 0.2 se načtou ze stejného souboru:
+   %LOCALAPPDATA%\Bubbl\profiles.json. Při prvním uložení se vytvoří
+   také záloha profiles.json.pre-v03. Starší verzi nepoužívej nad novým
+   formátem pozic; pro návrat obnov tuto zálohu.
+5. Autostart při změně složky vypni a znovu zapni v nové verzi.
 
-Windows 10/11, .NET Framework 4.7.2 nebo 4.8 a jeho C# kompilátor.
-Bez externích knihoven, internetu a administrátorských práv.
-Při chybě sestavení pošli sestaveni.log.
-
-NOVINKY
-- U skutečného profilu se při aktivaci okna zobrazí jen drobná kulatá
-  ikona jeho EXE, pokud ji lze načíst. Jinak neutrální tečka. Bubbl ji
-  umisťuje vlevo od systémových tlačítek v titulku okna. U vlastních
-  titulků (např. některé prohlížeče) použije odhad. Je to nezávislý
-  overlay, ne skutečné tlačítko vložené do cizí aplikace.
-- Kliknutí na ikonu rozbalí nebo sbalí poznámky; kořen stromu může
-  sbalit strom také. Ikona sleduje polohu aktivního okna.
-- Tažení využívá celou pracovní plochu monitoru. Rozsah není omezen
-  původním obdélníkem 1000 x 660. Tyto souřadnice zůstávají pouze jako
-  kompatibilní jednotky pro uložené pozice.
-- Přesun se omezuje pouze podle právě uchopené bubliny, ne podle
-  potomků. Ostatní bubliny mohou při přesunu větve dočasně skončit
-  mimo monitor. Pravé tlačítko na ikoně/kořeni > Vrátit celý strom na
-  obrazovku přemístí strom zpět a dle potřeby zmenší rozestupy.
-- Při vytvoření potomka píšeš přímo do nové bubliny. Enter uloží,
-  Escape zruší, kliknutí mimo editor uloží neprázdný text. Prázdná
-  bublina se zahodí. Hotové texty se dále needitují.
-- Pravé tlačítko > Odstranit: koncová bublina se smaže přímo, u větve
-  s potomky se ještě vyžádá potvrzení.
+NOVINKY 0.3
+- Ctrl + kolečko nad poznámkovou bublinou: změní jen její velikost,
+  včetně kořene. Nahoru zvětšení, dolů zmenšení. Změna se ihned uloží.
+  Text se přizpůsobí velikosti. Výchozí průměry jsou 80 / 64 / 52 DIP.
+  Povolený průměr je 32 až 360 DIP (max. podle dostupných monitorů).
+  Ikona u titulku zůstává malá a její velikost se nemění.
+- Odstraněn Viewbox a pevná velikost okna. Overlay používá skutečné
+  rozměry virtuální plochy všech monitorů a její aktuální DPI převod.
+  Poznámky lze přesouvat mezi monitory, mimo hlavní panel a mezery
+  mezi monitory. Uchopenou bublinu neblokují její potomci.
+- Při puštění větve se potomci mimo pracovní plochu vrátí do nejbližší
+  dostupné oblasti. V krajním případě se mohou překrýt.
+- Při změně rozlišení nebo konfigurace monitorů se obnoví overlay,
+  souřadnice se přepočítají poměrně k nové velikosti a případné bubliny
+  mimo viditelnou plochu se přesunou zpět. Změny během editace či tažení
+  se aplikují po dokončení gesta. Skryté profily se upraví při otevření.
+- JSON ukládá radius pro každou poznámku a layoutWidth/layoutHeight
+  pro profil. Staré pozice jsou při prvním zobrazení převedeny z původní
+  souřadnicové soustavy. Import/export podporuje nový i starší formát.
 
 OVLÁDÁNÍ
-- Ikona u titulku: rozbalit / sbalit strom.
+- Ikona u titulku: rozbalit / sbalit strom. Její ikona pochází z EXE.
 - Kořen: sbalit / rozbalit, případně návrat z izolované větve.
 - Ostatní bubliny: izolace větve, opakovaný klik návrat k celému stromu.
 - Tažení středu: přesun bubliny a potomků.
-- Tažení okraje: nový potomek, text přímo uvnitř.
+- Tažení okraje: nový potomek; text se píše přímo uvnitř.
+- Enter uloží, Escape zruší. Hotový text se dále needituje.
+- Ctrl + kolečko: velikost jednotlivé bubliny.
 - Pravé tlačítko: dokončení, odstranění nebo návrat stromu na obrazovku.
-- Ukázka v přehledu stále začíná rozbalená a nemá ikonu u titulku.
-  Ukončení ukázky přes pravé tlačítko na bublině nebo tray menu.
+- Ukázka v přehledu začíná rozbalená a nemá ikonu u titulku.
+  Ukončení přes pravé tlačítko na bublině nebo tray menu.
 
 PROFILY A DATA
 Přidat program > vyber skutečný EXE. Spustit otevře program; při aktivaci
@@ -55,15 +52,16 @@ Data: %LOCALAPPDATA%\Bubbl\profiles.json; záloha profiles.json.bak.
 Odstranění profilu nemění samotný program. Přehled se zavřením schová do
 lišty; ukončení Bubbl je v nabídce u hodin.
 
-OMEZENÍ
-- Balíček obsahuje zdrojový kód a lokální sestavení, nikoli hotové EXE.
-  WPF nelze v tomto linuxovém prostředí zkompilovat ani spustit.
-- Umístění ikony, předávání fokusu při psaní, průchod kliků a chování při
-  různých DPI a vlastních titulcích vyžadují praktické ověření na Windows.
-- Overlay je pro pracovní plochu monitoru aktivního okna, ne pro celý
-  virtuální desktop přes všechny monitory. Fullscreen detekce je odhad.
+OMEZENÍ A DIAGNOSTIKA
+- Windows 10/11, .NET Framework 4.7.2 nebo 4.8 a jeho C# kompilátor.
+  Bez externích knihoven, internetu a administrátorských práv.
+  Balíček obsahuje zdroj a lokální sestavení, nikoli hotové EXE.
+  WPF nebylo v linuxovém prostředí zkompilováno ani spuštěno.
+- Při chybě sestavení pošli sestaveni.log. Pokud pohyb stále omezuje
+  neviditelná hranice, pošli %LOCALAPPDATA%\Bubbl\overlay-layout.log.
+- Ctrl+kolečko nad neaktivním overlayem může záviset na nastavení
+  Windows pro posouvání neaktivních oken při najetí myší.
+- Smíšené DPI monitorů vyžaduje praktický test; proces je system-DPI-aware,
+  není zatím per-monitor-DPI-aware. Fullscreen detekce je odhad.
 - Žádná injekce do her. Průchod kliků mezi bublinami je záměr; vykreslené
-  spojnice mohou stále kliky zachytit. Aplikace se zvýšenými právy mohou
-  omezit detekci procesu/fokus. Fyzika a animace dosud nejsou součástí.
-- Po uložení se dlouhé texty mohou zkrátit ve zobrazení; data obsahují
-  celý zadaný text (nejvýše 180 znaků). Velikost bublin je zatím pevná.
+  spojnice mohou stále kliky zachytit. Fyzika a animace dosud nejsou součástí.
