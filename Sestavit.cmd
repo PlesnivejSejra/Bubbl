@@ -12,7 +12,7 @@ set "WPF=%FX%\WPF"
 if not exist "%WPF%\PresentationFramework.dll" set "WPF=%FX%"
 set "WB=%WPF%\WindowsBase.dll"
 if not exist "%WB%" set "WB=%FX%\WindowsBase.dll"
-"%FX%\csc.exe" /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 /out:Bubbl.new.exe /win32icon:Bubbl.ico /r:"%FX%\System.dll" /r:"%FX%\System.Core.dll" /r:"%FX%\System.Xaml.dll" /r:"%FX%\System.Windows.Forms.dll" /r:"%FX%\System.Drawing.dll" /r:"%FX%\System.Web.Extensions.dll" /r:"%WB%" /r:"%WPF%\PresentationCore.dll" /r:"%WPF%\PresentationFramework.dll" Bubbl.cs > sestaveni.log 2>&1
+"%FX%\csc.exe" /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 /out:Bubbl.new.exe /win32icon:Bubbl.ico /resource:Theme.xaml,Bubbl.Theme.xaml /r:"%FX%\System.dll" /r:"%FX%\System.Core.dll" /r:"%FX%\System.Xaml.dll" /r:"%FX%\System.Windows.Forms.dll" /r:"%FX%\System.Drawing.dll" /r:"%FX%\System.Web.Extensions.dll" /r:"%WB%" /r:"%WPF%\PresentationCore.dll" /r:"%WPF%\PresentationFramework.dll" Bubbl.cs > sestaveni.log 2>&1
 if errorlevel 1 (
   type sestaveni.log
   if exist Bubbl.new.exe del Bubbl.new.exe

@@ -1,4 +1,4 @@
-﻿BUBBL 0.5 — plovoucí strom poznámek pro Windows
+﻿BUBBL 0.6 — plovoucí strom poznámek pro Windows
 ================================================
 
 AKTUALIZACE
@@ -11,6 +11,18 @@ AKTUALIZACE
    také záloha profiles.json.pre-v03. Starší verzi nepoužívej nad novým
    formátem pozic; pro návrat obnov tuto zálohu.
 5. Autostart při změně složky vypni a znovu zapni v nové verzi.
+
+NOVINKY 0.6
+- Čisté bezrámečkové hlavní okno s vlastní titulní lištou a zaoblenými
+  rohy, ovládáním minimalizace, maximalizace a skrytí do lišty.
+- Seznamy bez vnějších rámečků, zaoblené karty, tlačítka, posuvníky,
+  rozbalovací strom, zaškrtávátko a pole v nastavení profilu.
+- Okno lze přetahovat za volnou část titulku, dvojklikem maximalizovat
+  a měnit jeho velikost tažením za okraje nebo rohy.
+- Systémové dialogy (výběr souboru, potvrzení) zůstávají nativní.
+- Motiv Theme.xaml je při sestavení zabudován do EXE. Overlay, JSON,
+  počítání poznámek a spouštění programů zůstávají beze změny.
+- WPF vzhled a chování okna nebyly v Linuxu prakticky otestovány.
 
 NOVINKY 0.5
 - Vlastní ikona Bubbl (Bubbl.ico, také PNG) je součástí EXE, hlavního
