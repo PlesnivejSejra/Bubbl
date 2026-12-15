@@ -1,62 +1,69 @@
-﻿BUBBL 0.1 — první nativní prototyp pro Windows
+﻿BUBBL 0.2 — plovoucí strom poznámek pro Windows
 ================================================
 
-Spuštění
-1. Rozbal celý ZIP do stálé složky, např. Dokumenty\Bubbl.
-2. Dvakrát klikni na Spustit.cmd. Při prvním spuštění sestaví Bubbl.exe
-   ze zdrojového kódu pomocí kompilátoru .NET Framework 4.x v systému.
-   Vyžaduje Windows 10/11 s .NET Framework 4.7.2 nebo 4.8 a jeho C#
-   kompilátorem. Nevyžaduje Visual Studio, síť ani administrátorská práva.
-3. Pokud se sestavení nepovede, zkontroluj sestaveni.log (a pošli jeho obsah).
-4. Po úspěchu můžeš příště spouštět přímo Bubbl.exe.
+AKTUALIZACE Z 0.1
+1. Ukonči staré Bubbl přes ikonu u hodin > Ukončit Bubbl.
+2. Rozbal nový ZIP celý do nové složky. Můžeš také přepsat zdrojové
+   soubory v původní složce, ale v tom případě spusť Sestavit.cmd,
+   aby se přepsalo staré EXE.
+3. V nové složce spusť Spustit.cmd. První spuštění sestaví Bubbl.exe.
+4. Poznámky i profily z 0.1 se zachovávají: obě verze používají stejný
+   soubor %LOCALAPPDATA%\Bubbl\profiles.json. Doporučujeme zálohu.
+5. Pokud máš zapnutý autostart a používáš novou složku, vypni a znovu
+   zapni autostart v novém Bubbl, aby Windows spouštěly nové EXE.
 
-První vyzkoušení
-- Klikni na „Vyzkoušet bubliny“. Objeví se mapa z HTML prototypu přímo
-  nad plochou či oknem. Není to obrazovka v prohlížeči.
-- Pravé tlačítko na bublině > Ukončit ukázku, nebo ikona Bubbl u hodin.
-- V přehledu klikni na „Přidat program“ a vyber skutečný soubor EXE.
-  „Spustit“ otevře aplikaci. Je-li aktivní, objeví se její strom.
-- Import JSON přijímá export Bubbl 0.3 i soubor Ukazka.json z balíčku.
-  Nejprve vyber cílový profil. Import po potvrzení nahradí jeho strom.
-- Automatický start lze zapnout v přehledu; změna se projeví při dalším
-  přihlášení do Windows. Používá pouze klíč Run aktuálního uživatele.
-- Zavření přehledu aplikaci ukryje do lišty. Ukončení je v nabídce u hodin.
+Windows 10/11, .NET Framework 4.7.2 nebo 4.8 a jeho C# kompilátor.
+Bez externích knihoven, internetu a administrátorských práv.
+Při chybě sestavení pošli sestaveni.log.
 
-Ovládání
-- Klik na kořen: sbalení / rozbalení (nebo návrat z izolované větve).
-- Klik na jinou bublinu: izolace větve, další klik návrat k celému stromu.
-- Podržení cca 0,53 s: editace textu.
-- Tažení za střed: přesun bubliny i potomků.
-- Tažení za okraj: nová dceřiná bublina a dialog pro zadání textu.
-- Pravé tlačítko: označení hotovo, úprava, odstranění větve s potvrzením.
+NOVINKY
+- U skutečného profilu se při aktivaci okna zobrazí jen drobná kulatá
+  ikona jeho EXE, pokud ji lze načíst. Jinak neutrální tečka. Bubbl ji
+  umisťuje vlevo od systémových tlačítek v titulku okna. U vlastních
+  titulků (např. některé prohlížeče) použije odhad. Je to nezávislý
+  overlay, ne skutečné tlačítko vložené do cizí aplikace.
+- Kliknutí na ikonu rozbalí nebo sbalí poznámky; kořen stromu může
+  sbalit strom také. Ikona sleduje polohu aktivního okna.
+- Tažení využívá celou pracovní plochu monitoru. Rozsah není omezen
+  původním obdélníkem 1000 x 660. Tyto souřadnice zůstávají pouze jako
+  kompatibilní jednotky pro uložené pozice.
+- Přesun se omezuje pouze podle právě uchopené bubliny, ne podle
+  potomků. Ostatní bubliny mohou při přesunu větve dočasně skončit
+  mimo monitor. Pravé tlačítko na ikoně/kořeni > Vrátit celý strom na
+  obrazovku přemístí strom zpět a dle potřeby zmenší rozestupy.
+- Při vytvoření potomka píšeš přímo do nové bubliny. Enter uloží,
+  Escape zruší, kliknutí mimo editor uloží neprázdný text. Prázdná
+  bublina se zahodí. Hotové texty se dále needitují.
+- Pravé tlačítko > Odstranit: koncová bublina se smaže přímo, u větve
+  s potomky se ještě vyžádá potvrzení.
 
-Data
-%LOCALAPPDATA%\Bubbl\profiles.json (automatické uložení po změně).
-Soubor profiles.json.bak uchovává předchozí stav. Zálohuj oba soubory.
-Export ukládá poznámky jednoho profilu, včetně jejich pozic a stavů.
-Odstranění programu z přehledu odstraní jeho profil a poznámky, nikoli EXE.
+OVLÁDÁNÍ
+- Ikona u titulku: rozbalit / sbalit strom.
+- Kořen: sbalit / rozbalit, případně návrat z izolované větve.
+- Ostatní bubliny: izolace větve, opakovaný klik návrat k celému stromu.
+- Tažení středu: přesun bubliny a potomků.
+- Tažení okraje: nový potomek, text přímo uvnitř.
+- Pravé tlačítko: dokončení, odstranění nebo návrat stromu na obrazovku.
+- Ukázka v přehledu stále začíná rozbalená a nemá ikonu u titulku.
+  Ukončení ukázky přes pravé tlačítko na bublině nebo tray menu.
 
-Omezení této verze
-- Zdrojový kód a balíček byly připraveny na Linuxu. Kompilace a skutečný
-  běh WPF na Windows nebyly ověřeny; jde o vývojovou sestavu, ne finální
-  instalátor. První sestavení proběhne u tebe.
-- Fullscreen se rozpoznává heuristicky podle hranic okna a jeho stylu.
-  Bezokrajová okna pokrývající monitor se skrývají také. Exkluzivní režimy,
-  anti-cheat, aplikace s vyššími oprávněními a smíšené DPI nebyly testovány.
-- Overlay neprovádí injekci do procesů. Prázdné průhledné plochy jsou
-  navrženy pro průchod kliknutí; tenké vykreslené spojnice mohou zachytávat
-  kliknutí. Ověření průchodu, fokusu a gest vyžaduje Windows.
-- Zatím jedna sada poznámek na přesnou cestu k EXE. Pokud launcher spustí
-  jiný proces hry, musíš přiřadit EXE skutečné hry.
-- Animace, fyzikální kolize bublin, automatické rozmístění a Steam/GitHub
-  integrace zatím nejsou součástí tohoto vydání. Pozice se ukládají v
-  souřadnicích návrhové plochy, která se přizpůsobí velikosti monitoru.
-- Ukázkový režim je ruční, zůstává viditelný i při přepínání programů.
-  Skutečné profily se řídí aktivním oknem.
+PROFILY A DATA
+Přidat program > vyber skutečný EXE. Spustit otevře program; při aktivaci
+jeho okna se objeví ikona. Při přepnutí nebo fullscreenu se overlay skrývá.
+Import JSON nahradí vybraný strom po potvrzení. Export uloží jeden strom.
+Data: %LOCALAPPDATA%\Bubbl\profiles.json; záloha profiles.json.bak.
+Odstranění profilu nemění samotný program. Přehled se zavřením schová do
+lišty; ukončení Bubbl je v nabídce u hodin.
 
-Složení balíčku
-Bubbl.cs        — zdrojový kód C# / WPF
-Spustit.cmd     — spouštěč, při prvním spuštění sestaví EXE
-Sestavit.cmd    — ruční nové sestavení
-Ukazka.json     — ukázkový strom ze schváleného HTML prototypu
-README.txt      — tento návod
+OMEZENÍ
+- Balíček obsahuje zdrojový kód a lokální sestavení, nikoli hotové EXE.
+  WPF nelze v tomto linuxovém prostředí zkompilovat ani spustit.
+- Umístění ikony, předávání fokusu při psaní, průchod kliků a chování při
+  různých DPI a vlastních titulcích vyžadují praktické ověření na Windows.
+- Overlay je pro pracovní plochu monitoru aktivního okna, ne pro celý
+  virtuální desktop přes všechny monitory. Fullscreen detekce je odhad.
+- Žádná injekce do her. Průchod kliků mezi bublinami je záměr; vykreslené
+  spojnice mohou stále kliky zachytit. Aplikace se zvýšenými právy mohou
+  omezit detekci procesu/fokus. Fyzika a animace dosud nejsou součástí.
+- Po uložení se dlouhé texty mohou zkrátit ve zobrazení; data obsahují
+  celý zadaný text (nejvýše 180 znaků). Velikost bublin je zatím pevná.
