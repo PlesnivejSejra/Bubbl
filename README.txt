@@ -1,4 +1,4 @@
-﻿BUBBL 0.6 — plovoucí strom poznámek pro Windows
+﻿BUBBL 0.7 — plovoucí strom poznámek pro Windows
 ================================================
 
 AKTUALIZACE
@@ -11,6 +11,34 @@ AKTUALIZACE
    také záloha profiles.json.pre-v03. Starší verzi nepoužívej nad novým
    formátem pozic; pro návrat obnov tuto zálohu.
 5. Autostart při změně složky vypni a znovu zapni v nové verzi.
+
+NOVINKY 0.7
+- Strom se rozbaluje a sbaluje animací (220 ms); potomci při tažení
+  větve jemně následují rodiče. U stromů nad 150 bublin je pružnost
+  při tažení vypnuta kvůli výkonu. Jemná lokální korekce překryvu
+  a přichytávání k okrajům po puštění nemění okolní nepřesouvané větve.
+- Pravé tlačítko: běžná, důležitá (červená), rozpracovaná (zlatá),
+  hotová (zelená). Prostřední tlačítko přepíná hotovo/otevřeno.
+  Zelená část obvodu ukazuje podíl hotových potomků v celé větvi.
+- Titulková ikona: počet otevřených poznámek, červený okraj při důležité
+  poznámce, zelený při dokončení všech. Hover ukáže až 6 poznámek.
+  Klik rozbalí strom; dvojklik vytvoří poznámku přímo v bublině.
+  Tažením změníš pozici ikony pro profil; pravým klikem ji lze vrátit
+  nebo otevřít nastavení profilu.
+- Ctrl+Alt+B vytvoří poznámku pro aktivní aplikaci (profil se případně
+  vytvoří automaticky). Funguje pouze pro rozpoznaná okna mimo fullscreen;
+  při kolizi zkratky s jinou aplikací se v přehledu zobrazí upozornění.
+- Shift+tažení bubliny na jinou bublinu: přesune ji včetně potomků pod
+  nového rodiče. Přetažení na vlastní potomky je zakázáno. Při puštění
+  mimo platný cíl se větev vrátí do původního umístění.
+- Přehled: hledání napříč aplikacemi a poznámkami, filtr Vše/Otevřené/Hotové,
+  odškrtávání poznámek bez spuštění aplikace, řádek pro rychlé přidání
+  (Enter, vybraná poznámka je rodičem), jemný indikátor dokončení.
+  Seznam aplikací se řadí podle posledního použití. Pravý sloupec lze skrýt.
+- Před prvním uložením se vytvoří profiles.json.pre-v07. Nová pole JSON
+  jsou volitelná a existující profily, texty, polohy a velikosti se zachovají.
+- Bez odkládání, undo, obrázků, odkazů, režimu soustředění a dalších kontextů.
+- Statická kontrola zdrojů a balíčku; běh WPF a kompilace vyžadují Windows.
 
 NOVINKY 0.6
 - Čisté bezrámečkové hlavní okno s vlastní titulní lištou a zaoblenými
@@ -106,4 +134,4 @@ OMEZENÍ A DIAGNOSTIKA
 - Smíšené DPI monitorů vyžaduje praktický test; proces je system-DPI-aware,
   není zatím per-monitor-DPI-aware. Fullscreen detekce je odhad.
 - Žádná injekce do her. Průchod kliků mezi bublinami je záměr; vykreslené
-  spojnice mohou stále kliky zachytit. Fyzika a animace dosud nejsou součástí.
+  spojnice mohou stále kliky zachytit. Animace a jednoduchá lokální korekce překryvu jsou experimentální.

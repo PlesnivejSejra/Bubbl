@@ -11,6 +11,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using System.Web.Script.Serialization;
@@ -18,14 +19,16 @@ using Forms = System.Windows.Forms;
 using Microsoft.Win32;
 
 namespace Bubbl {
- public class Note { public string id {get;set;} public string parent {get;set;} public string text {get;set;} public double x {get;set;} public double y {get;set;} public bool done {get;set;} public double radius {get;set;} }
- public class Profile { public string id {get;set;} public string name {get;set;} public string exe {get;set;} public string args {get;set;} public List<Note> nodes {get;set;} public double layoutWidth {get;set;} public double layoutHeight {get;set;} }
+ public class Note { public string id {get;set;} public string parent {get;set;} public string text {get;set;} public double x {get;set;} public double y {get;set;} public bool done {get;set;} public double radius {get;set;} public string state {get;set;} }
+ public class Profile { public string id {get;set;} public string name {get;set;} public string exe {get;set;} public string args {get;set;} public List<Note> nodes {get;set;} public double layoutWidth {get;set;} public double layoutHeight {get;set;} public double dockX {get;set;} public double dockY {get;set;} public long lastUsed {get;set;} }
  public class Database { public int version {get;set;} public List<Profile> profiles {get;set;} }
  public class ImportDoc { public List<Note> nodes {get;set;} public double layoutWidth {get;set;} public double layoutHeight {get;set;} }
  internal static class Native {
   [StructLayout(LayoutKind.Sequential)] internal struct RECT {public int L,T,R,B;}
   [StructLayout(LayoutKind.Sequential)] internal struct MONITORINFO {public int cbSize;public RECT monitor,work;public int flags;}
   [DllImport("user32.dll")] internal static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll",SetLastError=true)] internal static extern bool RegisterHotKey(IntPtr h,int id,uint modifiers,uint key);
+  [DllImport("user32.dll")] internal static extern bool UnregisterHotKey(IntPtr h,int id);
   internal delegate bool EnumWindowProc(IntPtr h,IntPtr parameter);
   [DllImport("user32.dll")] [return:MarshalAs(UnmanagedType.Bool)] internal static extern bool EnumWindows(EnumWindowProc callback,IntPtr parameter);
   [DllImport("user32.dll")] internal static extern bool IsWindowVisible(IntPtr h);
@@ -90,7 +93,7 @@ namespace Bubbl {
   internal static JavaScriptSerializer Json=new JavaScriptSerializer {MaxJsonLength=8000000,RecursionLimit=512};
   internal static bool Valid(List<Note> a){if(a==null||a.Count==0||a.Count>1500)return false;var map=new Dictionary<string,Note>();foreach(var n in a){if(n==null||String.IsNullOrEmpty(n.id)||String.IsNullOrWhiteSpace(n.text)||n.text.Length>2000||map.ContainsKey(n.id)||Double.IsNaN(n.x)||Double.IsInfinity(n.x)||Double.IsNaN(n.y)||Double.IsInfinity(n.y)||Double.IsNaN(n.radius)||Double.IsInfinity(n.radius)||n.radius<0)return false;map.Add(n.id,n);}if(!map.ContainsKey("root")||map["root"].parent!=null)return false;foreach(var n in a){var p=n;var seen=new HashSet<string>();while(p.id!="root"){if(!seen.Add(p.id)||p.parent==null||!map.TryGetValue(p.parent,out p))return false;}}return true;}
   internal static Database Load(){Directory.CreateDirectory(Dir);if(File.Exists(FileName)){try{var d=Json.Deserialize<Database>(File.ReadAllText(FileName));if(d!=null&&d.profiles!=null&&d.profiles.All(p=>p!=null&&Valid(p.nodes)))return d;throw new Exception("Neplatná data");}catch(Exception e){MessageBox.Show("Poznámky se nepodařilo načíst. Původní soubor zůstane jako záloha.\n"+e.Message,"Bubbl");File.Copy(FileName,FileName+".broken-"+DateTime.Now.ToString("yyyyMMdd-HHmmss"),true);}}return new Database{version=1,profiles=new List<Profile>()};}
-  internal static void Save(Database d){Directory.CreateDirectory(Dir);string legacy=FileName+".pre-v03";if(File.Exists(FileName)&&!File.Exists(legacy))File.Copy(FileName,legacy,false);string tmp=FileName+".tmp";File.WriteAllText(tmp,Json.Serialize(d));if(File.Exists(FileName))File.Replace(tmp,FileName,FileName+".bak",true);else File.Move(tmp,FileName);}
+  internal static void Save(Database d){Directory.CreateDirectory(Dir);string pre07=FileName+".pre-v07";if(File.Exists(FileName)&&!File.Exists(pre07))File.Copy(FileName,pre07,false);string legacy=FileName+".pre-v03";if(File.Exists(FileName)&&!File.Exists(legacy))File.Copy(FileName,legacy,false);string tmp=FileName+".tmp";File.WriteAllText(tmp,Json.Serialize(d));if(File.Exists(FileName))File.Replace(tmp,FileName,FileName+".bak",true);else File.Move(tmp,FileName);}
   internal static ImportDoc ReadDocument(string path){string s=File.ReadAllText(path);var doc=s.TrimStart().StartsWith("[")?new ImportDoc{nodes=Json.Deserialize<List<Note>>(s)}:Json.Deserialize<ImportDoc>(s);if(doc==null||!Valid(doc.nodes))throw new Exception("Neplatný strom poznámek.");return doc;}
   internal static List<Note> ReadNotes(string path){return ReadDocument(path).nodes;}
  }
@@ -136,7 +139,7 @@ namespace Bubbl {
    Action toggle=()=>window.WindowState=window.WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized;
    brand.MouseLeftButtonDown+=(s,e)=>{if(dashboard&&e.ClickCount==2){toggle();e.Handled=true;return;}if(window.WindowState==WindowState.Normal){try{window.DragMove();}catch(InvalidOperationException){}}};
    var controls=new StackPanel{Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center};Grid.SetColumn(controls,1);top.Children.Add(controls);
-   if(dashboard){var version=Muted("0.6",12);version.Margin=new Thickness(0,0,12,0);version.VerticalAlignment=VerticalAlignment.Center;controls.Children.Add(version);controls.Children.Add(Caption("−","Minimalizovat",()=>window.WindowState=WindowState.Minimized));var maximize=Caption("□","Maximalizovat / obnovit",toggle);window.StateChanged+=(s,e)=>maximize.Content=window.WindowState==WindowState.Maximized?"❐":"□";controls.Children.Add(maximize);}
+   if(dashboard){var version=Muted("0.7",12);version.Margin=new Thickness(0,0,12,0);version.VerticalAlignment=VerticalAlignment.Center;controls.Children.Add(version);controls.Children.Add(Caption("−","Minimalizovat",()=>window.WindowState=WindowState.Minimized));var maximize=Caption("□","Maximalizovat / obnovit",toggle);window.StateChanged+=(s,e)=>maximize.Content=window.WindowState==WindowState.Maximized?"❐":"□";controls.Children.Add(maximize);}
    controls.Children.Add(Caption("×",dashboard?"Skrýt do lišty":"Zavřít",()=>window.Close()));
    var bar=new StackPanel();bar.Children.Add(top);bar.Children.Add(new Border{Height=1,Background=B("#30404A"),Margin=dashboard?new Thickness(24,14,24,0):new Thickness(20,12,20,0)});DockPanel.SetDock(bar,Dock.Top);frame.Children.Add(bar);frame.Children.Add(content);
    if(dashboard){window.SourceInitialized+=(s,e)=>{var source=HwndSource.FromHwnd(new WindowInteropHelper(window).Handle);if(source!=null)source.AddHook(FrameHook);};window.StateChanged+=(s,e)=>shell.CornerRadius=new CornerRadius(window.WindowState==WindowState.Maximized?0:14);for(int dx=-1;dx<=1;dx++)for(int dy=-1;dy<=1;dy++)if(dx!=0||dy!=0)AddGrip(layer,window,dx,dy);}
@@ -145,23 +148,28 @@ namespace Bubbl {
   internal static TextBox Field(string text,bool multi=false){return new TextBox{Text=text??"",Margin=new Thickness(0,5,0,12),AcceptsReturn=multi,TextWrapping=multi?TextWrapping.Wrap:TextWrapping.NoWrap};}
  }
  internal class Overlay : Window {
-  internal Profile Current; internal bool Busy {get;private set;} internal bool Preview;
+  internal Profile Current; internal bool Busy {get;private set;} internal bool Interacting {get{return Busy||g!=null||dockDrag;}} internal bool Preview;
   readonly Canvas board=new Canvas{ClipToBounds=false};
   readonly List<Rect> areas=new List<Rect>();
   string desktopKey; double desktopWidth,desktopHeight,dpiX=1,dpiY=1; int desktopLeft,desktopTop,desktopPixelWidth,desktopPixelHeight;
-  readonly Action save,closePreview;
+  readonly Action save,closePreview; readonly Action<Profile> editProfile;
+  HashSet<string> lastVisible=new HashSet<string>();
+  bool dockDrag,dockMoved; Point dockStart,dockOriginal; DateTime dockClick=DateTime.MinValue;
+  Note reparentTarget;
   string focus; bool collapsed,finishing; IntPtr targetWindow;
   Gesture g; Point ghost,dock; bool dockValid; const double dockRadius=15;
   ContextMenu menu; TextBox editor; Note draft; ImageSource appIcon;
+  readonly DispatcherTimer springTimer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(16)};
   readonly string[,] palette={{"#263F4C","#7EACBF"},{"#403B53","#A69BC9"},{"#30473D","#86B99C"},{"#493E35","#C2A581"}};
-  class Gesture {internal Note n;internal Point start;internal bool child,moved;internal Dictionary<string,Point> original;}
-  internal Overlay(Action save,Action closePreview){
-   this.save=save;this.closePreview=closePreview;WindowStyle=WindowStyle.None;ResizeMode=ResizeMode.NoResize;AllowsTransparency=true;Background=Brushes.Transparent;ShowActivated=false;ShowInTaskbar=false;Topmost=true;SizeToContent=SizeToContent.Manual;WindowStartupLocation=WindowStartupLocation.Manual;
-   Content=board;
+  class Gesture {internal Note n;internal Point start;internal bool child,moved,reparent;internal Dictionary<string,Point> original,visual;}
+  internal Overlay(Action save,Action closePreview,Action<Profile> editProfile){
+   this.save=save;this.closePreview=closePreview;this.editProfile=editProfile;WindowStyle=WindowStyle.None;ResizeMode=ResizeMode.NoResize;AllowsTransparency=true;Background=Brushes.Transparent;ShowActivated=false;ShowInTaskbar=false;Topmost=true;SizeToContent=SizeToContent.Manual;WindowStartupLocation=WindowStartupLocation.Manual;
+   Content=board;springTimer.Tick+=(s,e)=>{if(g==null||g.child||!g.moved){springTimer.Stop();return;}if(SpringStep())Render();};
    SourceInitialized+=(s,e)=>{SetNoActivate(true);var source=HwndSource.FromHwnd(new WindowInteropHelper(this).Handle);if(source!=null)source.AddHook(WindowHook);};
    board.PreviewMouseWheel+=Wheel;
    board.PreviewMouseLeftButtonDown+=Down;board.PreviewMouseMove+=Move;board.PreviewMouseLeftButtonUp+=Up;
-   board.LostMouseCapture+=(s,e)=>{if(g!=null)CancelGesture();};board.PreviewMouseRightButtonUp+=Right;
+   board.LostMouseCapture+=(s,e)=>{if(g!=null)CancelGesture();if(dockDrag){dockDrag=false;UpdateDock();Render();}};board.PreviewMouseRightButtonUp+=Right;
+   board.PreviewMouseUp+=(s,e)=>{if(e.ChangedButton==MouseButton.Middle&&!Interacting){var n=Hit(MousePoint(e));if(n!=null&&n.id!="root"&&!HitDock(MousePoint(e))){n.done=!n.done;Render();save();e.Handled=true;}}};
    Deactivated+=(s,e)=>{if(draft!=null&&!finishing)FinishDraft(true,false);};
   }
   void SetNoActivate(bool value){var h=new WindowInteropHelper(this).Handle;if(h==IntPtr.Zero)return;int style=Native.GetWindowLong(h,-20)|0x80;Native.SetWindowLong(h,-20,value?style|0x08000000:style&~0x08000000);}
@@ -208,7 +216,7 @@ namespace Bubbl {
   }
   bool ValidDimension(double n){return n>0&&!Double.IsInfinity(n)&&!Double.IsNaN(n);}
   internal bool RefreshDesktop(bool force=false){
-   if(!IsVisible||Busy||g!=null)return false;
+   if(!IsVisible||Interacting)return false;
    var screens=Forms.Screen.AllScreens; if(screens.Length==0)return false;
    int l=screens.Min(a=>a.Bounds.Left),t=screens.Min(a=>a.Bounds.Top),r=screens.Max(a=>a.Bounds.Right),b=screens.Max(a=>a.Bounds.Bottom);
    var ps=PresentationSource.FromVisual(board);var matrix=ps==null?Matrix.Identity:ps.CompositionTarget.TransformToDevice;
@@ -247,22 +255,22 @@ namespace Bubbl {
       double x=hasButtons?r.L+buttons.L-20*dpi:r.R-3*46*dpi-20*dpi;
       double y=hasButtons?r.T+(buttons.T+buttons.B)/2.0:r.T+20*dpi;
       var p=board.PointFromScreen(new Point(x,y));
-      dock=Limit(p,dockRadius+2);dockValid=true;
+      dock=Limit(p+new Vector(Current.dockX,Current.dockY),dockRadius+2);dockValid=true;
      }catch(InvalidOperationException){}
     }
    }
    return old!=dockValid||(dockValid&&(prev-dock).Length>.5);
   }
   internal void Present(Profile p,IntPtr target,bool preview){
-   if(g!=null||Busy)return;
+   if(Interacting)return;
    bool reset=Current!=p||targetWindow!=target||Preview!=preview||!IsVisible;
    Preview=preview;targetWindow=target;
    if(Current!=p){CancelGesture();Current=p;appIcon=GetIcon(p);}
-   if(reset){CancelGesture();focus=null;collapsed=!preview;}
+   if(reset){CancelGesture();lastVisible.Clear();dockClick=DateTime.MinValue;focus=null;collapsed=!preview;}
    if(!IsVisible){Width=Math.Max(1,SystemParameters.VirtualScreenWidth);Height=Math.Max(1,SystemParameters.VirtualScreenHeight);Left=SystemParameters.VirtualScreenLeft;Top=SystemParameters.VirtualScreenTop;Show();}
    RefreshDesktop(reset);
   }
-  internal void Conceal(){if(Busy)return;CancelGesture();if(IsVisible)Hide();dockValid=false;}
+  internal void Conceal(){if(Interacting)return;CancelGesture();if(IsVisible)Hide();dockValid=false;}
   Note Get(string id){return Current.nodes.FirstOrDefault(n=>n.id==id);}
   List<Note> Branch(string id){var list=new List<Note>();var q=new Queue<string>();q.Enqueue(id);while(q.Count>0){string a=q.Dequeue();var n=Get(a);if(n==null)continue;list.Add(n);foreach(var c in Current.nodes.Where(v=>v.parent==a))q.Enqueue(c.id);}return list;}
   HashSet<string> Visible(){if(collapsed)return Preview?new HashSet<string>{"root"}:new HashSet<string>();if(focus==null||Get(focus)==null)return new HashSet<string>(Current.nodes.Select(n=>n.id));var s=new HashSet<string>(Branch(focus).Select(n=>n.id));for(var n=Get(focus);n!=null;n=Get(n.parent))s.Add(n.id);return s;}
@@ -280,57 +288,79 @@ namespace Bubbl {
   void Wheel(object s,MouseWheelEventArgs e){if((Keyboard.Modifiers&ModifierKeys.Control)!=0&&ResizeAt(MousePoint(e),e.Delta))e.Handled=true;}
   int BranchColor(Note n){while(n.parent!=null&&n.parent!="root")n=Get(n.parent);var roots=Current.nodes.Where(x=>x.parent=="root").ToList();return Math.Max(0,roots.IndexOf(n))%4;}
   void Place(UIElement e,Point p,double r){Canvas.SetLeft(e,p.X-r);Canvas.SetTop(e,p.Y-r);board.Children.Add(e);}
+  string NoteColor(Note n){return n.done?"#79BA99":n.state=="important"?"#E89185":n.state=="doing"?"#E4BD70":n.id=="root"?"#8FD5CD":palette[BranchColor(n),1];}
+  string NoteFill(Note n){return n.done?"#243C31":n.state=="important"?"#503535":n.state=="doing"?"#51442C":palette[BranchColor(n),0];}
+  Dictionary<string,double> ProgressValues(){var total=new Dictionary<string,int>();var done=new Dictionary<string,int>();var map=Current.nodes.ToDictionary(n=>n.id);foreach(var n in Current.nodes){for(var a=n.parent;a!=null;){if(!total.ContainsKey(a)){total[a]=0;done[a]=0;}total[a]++;if(n.done)done[a]++;Note parent;a=map.TryGetValue(a,out parent)?parent.parent:null;}}return total.ToDictionary(a=>a.Key,a=>(double)done[a.Key]/a.Value);}
+  void Progress(Grid grid,double fraction,double r){if(fraction<=0)return;double rr=r-2;var path=new System.Windows.Shapes.Path{Stroke=Ui.B("#9CE3BC"),StrokeThickness=2.5,StrokeStartLineCap=PenLineCap.Round,StrokeEndLineCap=PenLineCap.Round,IsHitTestVisible=false};if(fraction>=1){grid.Children.Add(new Ellipse{Width=2*rr,Height=2*rr,Stroke=path.Stroke,StrokeThickness=2.5,IsHitTestVisible=false});return;}double angle=fraction*2*Math.PI;var figure=new PathFigure{StartPoint=new Point(r,r-rr)};figure.Segments.Add(new ArcSegment(new Point(r+rr*Math.Sin(angle),r-rr*Math.Cos(angle)),new Size(rr,rr),0,fraction>.5,SweepDirection.Clockwise,true));var geometry=new PathGeometry();geometry.Figures.Add(figure);path.Data=geometry;grid.Children.Add(path);}
+  void AnimatePosition(FrameworkElement el,Point from,Point to,double radius,bool exiting){var ease=new QuadraticEase{EasingMode=EasingMode.EaseOut};var duration=new Duration(TimeSpan.FromMilliseconds(220));el.BeginAnimation(Canvas.LeftProperty,new DoubleAnimation(from.X-radius,to.X-radius,duration){EasingFunction=ease});el.BeginAnimation(Canvas.TopProperty,new DoubleAnimation(from.Y-radius,to.Y-radius,duration){EasingFunction=ease});el.BeginAnimation(OpacityProperty,new DoubleAnimation(exiting?1:0,exiting?0:1,duration){EasingFunction=ease});if(exiting){el.IsHitTestVisible=false;var a=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(240)};a.Tick+=(s,e)=>{a.Stop();board.Children.Remove(el);};a.Start();}}
+  Point Position(Note n){Point p;if(g!=null&&g.visual!=null&&g.visual.TryGetValue(n.id,out p))return p;return new Point(n.x,n.y);}
+  Point Anchor(Note n,HashSet<string> retained){for(var a=Get(n.parent);a!=null;a=Get(a.parent))if(retained.Contains(a.id))return Position(a);return dockValid?dock:Position(Get("root"));}
+  void AnimateLine(Line line,Point fromA,Point fromB,Point toA,Point toB,bool leaving){var duration=new Duration(TimeSpan.FromMilliseconds(220));var ease=new QuadraticEase{EasingMode=EasingMode.EaseOut};line.BeginAnimation(Line.X1Property,new DoubleAnimation(fromA.X,toA.X,duration){EasingFunction=ease});line.BeginAnimation(Line.Y1Property,new DoubleAnimation(fromA.Y,toA.Y,duration){EasingFunction=ease});line.BeginAnimation(Line.X2Property,new DoubleAnimation(fromB.X,toB.X,duration){EasingFunction=ease});line.BeginAnimation(Line.Y2Property,new DoubleAnimation(fromB.Y,toB.Y,duration){EasingFunction=ease});line.BeginAnimation(OpacityProperty,new DoubleAnimation(leaving?line.Opacity:0,leaving?0:line.Opacity,duration){EasingFunction=ease});if(leaving){var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(240)};timer.Tick+=(s,e)=>{timer.Stop();board.Children.Remove(line);};timer.Start();}}
   void DrawDock(){
    if(!dockValid)return;double r=dockRadius;var grid=new Grid{Width=2*r,Height=2*r,Cursor=Cursors.Hand};
-   grid.Children.Add(new Ellipse{Fill=Ui.B("#E6223038"),Stroke=Ui.B(collapsed?"#9FC8CD":"#8FD5CD"),StrokeThickness=1.2});
+   int pending=Current.nodes.Count(n=>n.id!="root"&&!n.done);bool important=Current.nodes.Any(n=>n.id!="root"&&!n.done&&n.state=="important");
+   string tone=important?"#E89185":pending==0?(Current.nodes.Count>1?"#79BA99":"#71838C"):"#8FD5CD";
+   grid.Children.Add(new Ellipse{Fill=Ui.B("#E6223038"),Stroke=Ui.B(tone),StrokeThickness=1.5});
+   var shortNotes=Current.nodes.Where(n=>n.id!="root"&&!n.done).OrderByDescending(n=>n.state=="important").Take(6).Select(n=>n.text).ToArray();grid.ToolTip=pending==0?"Žádné otevřené poznámky":String.Join("\n",shortNotes)+(pending>6?"\n… +"+(pending-6):"");
    if(appIcon!=null)grid.Children.Add(new Image{Source=appIcon,Width=1.33*r,Height=1.33*r,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,IsHitTestVisible=false});
    else grid.Children.Add(new Ellipse{Width=r*.76,Height=r*.76,Fill=Ui.B("#8FD5CD"),IsHitTestVisible=false});
+   if(pending>0){var count=new Border{Background=Ui.B(tone),CornerRadius=new CornerRadius(8),HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Top,Padding=new Thickness(3,0,3,0),Margin=new Thickness(0,-3,-5,0),IsHitTestVisible=false,Child=new TextBlock{Text=pending>99?"99+":pending.ToString(),Foreground=Ui.B("#17242B"),FontSize=9,FontWeight=FontWeights.Bold}};grid.Children.Add(count);}
    Place(grid,dock,r);
   }
-  internal void Render(){
+  internal void Render(bool animate=false){
    if(draft!=null&&editor!=null)return;
-   board.Children.Clear();if(Current==null)return;var vis=Visible();
-   foreach(var n in Current.nodes.Where(n=>n.parent!=null&&vis.Contains(n.id)&&vis.Contains(n.parent))){var p=Get(n.parent);board.Children.Add(new Line{X1=p.x,Y1=p.y,X2=n.x,Y2=n.y,Stroke=Ui.B(palette[BranchColor(n),1]),StrokeThickness=1.5,Opacity=n.done ? .28 : .65,IsHitTestVisible=false});}
-   foreach(var n in Current.nodes.Where(n=>vis.Contains(n.id))){
-    double r=Radius(n);bool root=n.id=="root";int c=BranchColor(n);var color=Ui.B(n.done?"#679E84":root?"#8FD5CD":palette[c,1]);var p=ToBoard(new Point(n.x,n.y));
-    Place(new Ellipse{Width=2*r+8,Height=2*r+8,Stroke=color,StrokeThickness=1,Opacity=.20,IsHitTestVisible=false},p,r+4);
+   board.Children.Clear();if(Current==null)return;var vis=Visible();var before=lastVisible;lastVisible=new HashSet<string>(vis);
+   var draw=new HashSet<string>(vis);if(animate)draw.UnionWith(before);var progress=ProgressValues();
+   foreach(var n in Current.nodes.Where(n=>n.parent!=null&&draw.Contains(n.id)&&draw.Contains(n.parent))){var parent=Get(n.parent);var a=Position(parent);var b=Position(n);var line=new Line{X1=a.X,Y1=a.Y,X2=b.X,Y2=b.Y,Stroke=Ui.B(NoteColor(n)),StrokeThickness=1.5,Opacity=n.done ? .28 : .65,IsHitTestVisible=false};board.Children.Add(line);if(animate&&before.Contains(n.id)!=vis.Contains(n.id)){bool leaving=!vis.Contains(n.id);var retained=leaving?vis:before;var aa=retained.Contains(parent.id)?a:Anchor(parent,retained);var bb=Anchor(n,retained);AnimateLine(line,leaving?a:aa,leaving?b:bb,leaving?aa:a,leaving?bb:b,leaving);}}
+   foreach(var n in Current.nodes.Where(n=>draw.Contains(n.id))){
+    double r=Radius(n);bool root=n.id=="root";int c=BranchColor(n);var color=Ui.B(NoteColor(n));var p=ToBoard(Position(n));
+    if(vis.Contains(n.id)&&(!animate||before.Contains(n.id)))Place(new Ellipse{Width=2*r+8,Height=2*r+8,Stroke=color,StrokeThickness=1,Opacity=.20,IsHitTestVisible=false},p,r+4);
     var grid=new Grid{Width=2*r,Height=2*r,Tag=n,Cursor=Cursors.Hand};
-    grid.Children.Add(new Ellipse{Stroke=color,StrokeThickness=focus==n.id?2.5:1.4,Fill=root?new RadialGradientBrush((Color)ColorConverter.ConvertFromString("#3D6269"),(Color)ColorConverter.ConvertFromString("#223C42")):Ui.B(n.done?"#24332F":palette[c,0]),Opacity=n.done ? .78 : .95});
+    grid.Children.Add(new Ellipse{Stroke=color,StrokeThickness=focus==n.id||reparentTarget==n?2.5:1.4,Fill=root?new RadialGradientBrush((Color)ColorConverter.ConvertFromString("#3D6269"),(Color)ColorConverter.ConvertFromString("#223C42")):Ui.B(NoteFill(n)),Opacity=n.done ? .70 : .95});
     if(n==draft){
      editor=new TextBox{Text="",FontSize=Font(n),Foreground=Ui.B("#EDF3F5"),Background=Brushes.Transparent,BorderThickness=new Thickness(0),Padding=new Thickness(0),CaretBrush=Brushes.White,TextAlignment=TextAlignment.Center,TextWrapping=TextWrapping.Wrap,AcceptsReturn=false,MaxLength=180,MinHeight=16,Width=r*1.65,MaxHeight=r*1.45,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,FocusVisualStyle=null,VerticalScrollBarVisibility=ScrollBarVisibility.Hidden};
      editor.PreviewKeyDown+=(s,e)=>{if(e.Key==Key.Enter||e.Key==Key.Escape){e.Handled=true;FinishDraft(e.Key==Key.Enter,true);}};
      grid.Children.Add(editor);
-    }else grid.Children.Add(new TextBlock{Text=n.text,FontSize=Font(n),Foreground=Ui.B(n.done?"#9EBBB1":"#EDF3F5"),TextAlignment=TextAlignment.Center,TextWrapping=TextWrapping.Wrap,TextTrimming=TextTrimming.CharacterEllipsis,Width=r*1.65,MaxHeight=r*1.45,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,IsHitTestVisible=false});
-    Place(grid,p,r);
+    }else grid.Children.Add(new TextBlock{Text=n.text,FontSize=Font(n),Foreground=Ui.B(n.done?"#9EBBB1":"#EDF3F5"),TextAlignment=TextAlignment.Center,TextWrapping=TextWrapping.Wrap,TextTrimming=TextTrimming.CharacterEllipsis,TextDecorations=n.done?TextDecorations.Strikethrough:null,Width=r*1.65,MaxHeight=r*1.45,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,IsHitTestVisible=false});
+    double fraction;if(progress.TryGetValue(n.id,out fraction))Progress(grid,fraction,r);Place(grid,p,r);
+    if(animate&&before.Contains(n.id)!=vis.Contains(n.id)){bool leaving=!vis.Contains(n.id);Point anchor=Anchor(n,leaving?vis:before);AnimatePosition(grid,leaving?p:anchor,leaving?anchor:p,r,leaving);}
    }
    if(g!=null&&g.child&&g.moved){board.Children.Add(new Line{X1=g.n.x,Y1=g.n.y,X2=ghost.X,Y2=ghost.Y,Stroke=Ui.B("#A8E8D8"),StrokeThickness=1.5,StrokeDashArray=new DoubleCollection{4,5},IsHitTestVisible=false});double r=ChildRadius(g.n);Place(new Ellipse{Width=2*r,Height=2*r,Fill=Ui.B("#407BC9B7"),Stroke=Ui.B("#A8E8D8"),StrokeDashArray=new DoubleCollection{4,5},IsHitTestVisible=false},ToBoard(ghost),r);}
    DrawDock();
   }
   bool HitDock(Point p){return dockValid&&(ToBoard(p)-dock).Length<=dockRadius;}
   Note Hit(Point p){if(Current==null)return null;var vis=Visible();return Current.nodes.LastOrDefault(n=>vis.Contains(n.id)&&(new Point(n.x,n.y)-p).Length<=Radius(n));}
-  void Toggle(){collapsed=!collapsed;focus=null;Render();}
+  void Toggle(){collapsed=!collapsed;focus=null;Render(true);}
   void Down(object s,MouseButtonEventArgs e){
    if(draft!=null){if(editor!=null&&editor.IsMouseOver)return;FinishDraft(true,true);e.Handled=true;return;}
    if(Busy||g!=null)return;var p=MousePoint(e);
-   if(HitDock(p)){Toggle();e.Handled=true;return;}
+   if(HitDock(p)){dockDrag=true;dockMoved=false;dockStart=p;dockOriginal=dock;Mouse.Capture(board);e.Handled=true;return;}
    var n=Hit(p);if(n==null)return;
-   g=new Gesture{n=n,start=p,child=(new Point(n.x,n.y)-p).Length>=Radius(n)-Math.Min(10,Radius(n)*.24),original=Branch(n.id).ToDictionary(a=>a.id,a=>new Point(a.x,a.y))};Mouse.Capture(board);e.Handled=true;
+   g=new Gesture{n=n,start=p,reparent=n.id!="root"&&(Keyboard.Modifiers&ModifierKeys.Shift)!=0,child=(Keyboard.Modifiers&ModifierKeys.Shift)==0&&(new Point(n.x,n.y)-p).Length>=Radius(n)-Math.Min(10,Radius(n)*.24),original=Branch(n.id).ToDictionary(a=>a.id,a=>new Point(a.x,a.y))};Mouse.Capture(board);e.Handled=true;
   }
+  bool SpringStep(){if(g==null||g.visual==null)return false;bool changed=false;foreach(var id in g.original.Keys){var n=Get(id);var p=g.visual[id];var target=new Point(n.x,n.y);var d=target-p;if(d.Length>.2){g.visual[id]=id==g.n.id?target:p+d*.42;changed=true;}else g.visual[id]=target;}return changed;}
   void Move(object s,MouseEventArgs e){
+   if(dockDrag){var pos=MousePoint(e);var delta=pos-dockStart;if(delta.Length>=5)dockMoved=true;if(dockMoved){dock=Limit(dockOriginal+delta,dockRadius+2);Render();}return;}
    if(g==null)return;var p=MousePoint(e);var d=p-g.start;if(!g.moved&&d.Length<8)return;g.moved=true;
    if(g.child)ghost=Limit(p,ChildRadius(g.n)+4);
-   else{var start=g.original[g.n.id];var end=Limit(start+d,Radius(g.n)+4);var delta=end-start;foreach(var a in g.original){var n=Get(a.Key);n.x=a.Value.X+delta.X;n.y=a.Value.Y+delta.Y;}}
+   else{if(g.reparent){reparentTarget=Current.nodes.LastOrDefault(n=>!g.original.ContainsKey(n.id)&&Visible().Contains(n.id)&&(new Point(n.x,n.y)-p).Length<=Radius(n));}var start=g.original[g.n.id];var end=Limit(start+d,Radius(g.n)+4);var delta=end-start;foreach(var a in g.original){var n=Get(a.Key);n.x=a.Value.X+delta.X;n.y=a.Value.Y+delta.Y;}if(Current.nodes.Count<=150){if(g.visual==null)g.visual=new Dictionary<string,Point>(g.original);SpringStep();if(!springTimer.IsEnabled)springTimer.Start();}}
    Render();
   }
   void Up(object s,MouseButtonEventArgs e){
-   if(g==null)return;var p=MousePoint(e);var a=g;g=null;board.ReleaseMouseCapture();e.Handled=true;
-   if(!a.moved){if(a.n.id=="root"){if(focus!=null){focus=null;collapsed=false;}else collapsed=!collapsed;}else{collapsed=false;focus=focus==a.n.id?null:a.n.id;}Render();return;}
-   if(!a.child){KeepOnDesktop();Render();save();return;}
+   if(dockDrag){dockDrag=false;board.ReleaseMouseCapture();e.Handled=true;if(dockMoved){var delta=dock-dockOriginal;Current.dockX+=delta.X;Current.dockY+=delta.Y;dockClick=DateTime.MinValue;save();}else{var now=DateTime.UtcNow;if((now-dockClick).TotalMilliseconds<=Forms.SystemInformation.DoubleClickTime){dockClick=DateTime.MinValue;QuickNote();}else{dockClick=now;Toggle();}}return;}
+   if(g==null)return;var p=MousePoint(e);var a=g;g=null;springTimer.Stop();board.ReleaseMouseCapture();e.Handled=true;
+   if(!a.moved){if(a.n.id=="root"){if(focus!=null){focus=null;collapsed=false;}else collapsed=!collapsed;}else{collapsed=false;focus=focus==a.n.id?null:a.n.id;}Render(true);return;}
+   if(!a.child){if(a.reparent){var parent=reparentTarget;reparentTarget=null;if(parent==null){foreach(var x in a.original){var old=Get(x.Key);old.x=x.Value.X;old.y=x.Value.Y;}Render();return;}a.n.parent=parent.id;var desired=FreePosition(parent,Radius(a.n),a.original.Keys);var shift=desired-new Point(a.n.x,a.n.y);foreach(var x in a.original){var n=Get(x.Key);n.x+=shift.X;n.y+=shift.Y;}focus=null;}else{var old=new Point(a.n.x,a.n.y);Nudge(a.n,a.original.Keys);var correction=new Point(a.n.x,a.n.y)-old;foreach(var id in a.original.Keys.Where(id=>id!=a.n.id)){var child=Get(id);child.x+=correction.X;child.y+=correction.Y;}Snap(a.n,a.original.Keys);}KeepOnDesktop();Render();save();return;}
    p=Limit(p,ChildRadius(a.n)+4);if((p-new Point(a.n.x,a.n.y)).Length<Radius(a.n)+ChildRadius(a.n)*.6){Render();return;}
-   var n=new Note{id=Guid.NewGuid().ToString("N"),parent=a.n.id,text="",x=p.X,y=p.Y,radius=ChildRadius(a.n)};Current.nodes.Add(n);collapsed=false;if(focus!=null&&!Branch(focus).Contains(n))focus=a.n.id=="root"?null:a.n.id;
+   if(Current.nodes.Count>=1500){Render();return;}var n=new Note{id=Guid.NewGuid().ToString("N"),parent=a.n.id,text="",x=p.X,y=p.Y,radius=ChildRadius(a.n)};Current.nodes.Add(n);collapsed=false;if(focus!=null&&!Branch(focus).Contains(n))focus=a.n.id=="root"?null:a.n.id;
    BeginDraft(n);
   }
-  void CancelGesture(){var a=g;g=null;if(a!=null){if(!a.child&&Current!=null)foreach(var x in a.original){var n=Get(x.Key);if(n!=null){n.x=x.Value.X;n.y=x.Value.Y;}}if(board.IsMouseCaptured)board.ReleaseMouseCapture();Render();}}
+  Point FreePosition(Note parent,double radius,IEnumerable<string> ignored=null){var skip=new HashSet<string>(ignored??Enumerable.Empty<string>());var origin=new Point(parent.x,parent.y);Point best=Limit(origin+new Vector(Radius(parent)+radius+16,0),radius+4);double score=Double.PositiveInfinity;for(int ring=0;ring<5;ring++)for(int i=0;i<16;i++){double angle=i*Math.PI/8;double distance=Radius(parent)+radius+16+ring*(radius+12);var p=Limit(origin+new Vector(Math.Cos(angle)*distance,Math.Sin(angle)*distance),radius+4);double overlap=Current.nodes.Where(n=>!skip.Contains(n.id)).Sum(n=>Math.Max(0,Radius(n)+radius+8-(new Point(n.x,n.y)-p).Length));double cost=overlap*100+distance;if(cost<score){score=cost;best=p;}}return best;}
+  void Snap(Note n,IEnumerable<string> ids){var p=new Point(n.x,n.y);double r=Radius(n)+4;var area=areas.OrderBy(a=>(InArea(p,0,a)-p).LengthSquared).FirstOrDefault();if(area.IsEmpty||area.Width<=0)return;double x=p.X,y=p.Y;if(Math.Abs(x-area.Left-r)<9)x=area.Left+r;else if(Math.Abs(x-area.Right+r)<9)x=area.Right-r;if(Math.Abs(y-area.Top-r)<9)y=area.Top+r;else if(Math.Abs(y-area.Bottom+r)<9)y=area.Bottom-r;var d=new Point(x,y)-p;foreach(var id in ids){var a=Get(id);a.x+=d.X;a.y+=d.Y;}}
+  void Nudge(Note n,IEnumerable<string> ignored=null){var skip=new HashSet<string>(ignored??Enumerable.Empty<string>());var visible=Visible();for(int i=0;i<4;i++){Vector delta=new Vector();var p=new Point(n.x,n.y);foreach(var a in Current.nodes.Where(a=>a!=n&&!skip.Contains(a.id)&&visible.Contains(a.id))){var v=p-new Point(a.x,a.y);double d=v.Length,overlap=Radius(n)+Radius(a)+5-d;if(overlap>0){if(d<.1)v=new Vector(1,0);else v.Normalize();delta+=v*Math.Min(10,overlap*.5);}}if(delta.Length<.2)break;var q=Limit(p+delta,Radius(n)+4);n.x=q.X;n.y=q.Y;}}
+  internal void QuickNote(){if(Interacting||Current==null||Current.nodes.Count>=1500)return;collapsed=false;focus=null;var root=Get("root");double radius=ChildRadius(root);var p=FreePosition(root,radius);var n=new Note{id=Guid.NewGuid().ToString("N"),parent=root.id,text="",x=p.X,y=p.Y,radius=radius};Current.nodes.Add(n);BeginDraft(n);}
+
+  void CancelGesture(){var a=g;g=null;springTimer.Stop();reparentTarget=null;if(a!=null){if(!a.child&&Current!=null)foreach(var x in a.original){var n=Get(x.Key);if(n!=null){n.x=x.Value.X;n.y=x.Value.Y;}}if(board.IsMouseCaptured)board.ReleaseMouseCapture();Render();}}
   void BeginDraft(Note n){
    draft=n;Busy=true;Render();SetNoActivate(false);if(!Activate())Native.SetForegroundWindow(new WindowInteropHelper(this).Handle);
    if(editor!=null){editor.Focus();Keyboard.Focus(editor);}
@@ -339,7 +369,7 @@ namespace Bubbl {
    if(draft==null||finishing)return;finishing=true;
    var n=draft;string text=editor==null?"":editor.Text.Trim();bool keep=accept&&text.Length>0;
    draft=null;editor=null;
-   if(keep)n.text=text;else Current.nodes.Remove(n);
+   if(keep){n.text=text;Nudge(n);}else Current.nodes.Remove(n);
    SetNoActivate(true);Busy=false;UpdateDock();Render();
    if(restoreTarget&&!Preview&&targetWindow!=IntPtr.Zero&&Native.GetForegroundWindow()==new WindowInteropHelper(this).Handle)Native.SetForegroundWindow(targetWindow);
    finishing=false;if(keep)save();
@@ -353,8 +383,10 @@ namespace Bubbl {
   void Right(object s,MouseButtonEventArgs e){
    if(Busy)return;var p=MousePoint(e);bool onDock=HitDock(p);var n=onDock?Get("root"):Hit(p);if(n==null)return;
    e.Handled=true;Busy=true;menu=new ContextMenu();
+   if(onDock){AddMenu("Nová poznámka",QuickNote);AddMenu("Nastavení profilu",()=>editProfile(Current));AddMenu("Vrátit ikonu k titulku",()=>{Current.dockX=Current.dockY=0;UpdateDock();Render();save();});}
    if(n.id!="root"){
     AddMenu(n.done?"Znovu otevřít":"Označit jako hotové",()=>{n.done=!n.done;Render();save();});
+    AddMenu("Běžná",()=>{n.state=null;n.done=false;Render();save();});AddMenu("Důležitá",()=>{n.state="important";n.done=false;Render();save();});AddMenu("Rozpracovaná",()=>{n.state="doing";n.done=false;Render();save();});
     AddMenu("Odstranit",()=>{var ids=new HashSet<string>(Branch(n.id).Select(x=>x.id));if(ids.Count>1){Busy=true;try{if(MessageBox.Show("Odstranit tuto bublinu a její potomky?","Bubbl",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;}finally{Busy=false;}}Current.nodes.RemoveAll(x=>ids.Contains(x.id));focus=null;Render();save();});
    }
    AddMenu("Vrátit celý strom na obrazovku",FitTree);if(Preview)AddMenu("Ukončit ukázku",closePreview);
@@ -363,21 +395,24 @@ namespace Bubbl {
   void AddMenu(string title,Action a){var item=new MenuItem{Header=title};item.Click+=(s,e)=>Dispatcher.BeginInvoke(a,DispatcherPriority.Background);menu.Items.Add(item);}
  }
  internal class Controller {
-  readonly Application app; readonly Database db; readonly Overlay overlay; readonly Window manager; readonly ListBox list,runningList; readonly TextBlock runningStatus,notesTitle,notesSummary; readonly TreeView notesTree; readonly Button addRunning; bool refreshingSaved; readonly DispatcherTimer runningTimer;
+  readonly Application app; readonly Database db; readonly Overlay overlay; readonly Window manager; readonly ListBox list,runningList; readonly TextBlock runningStatus,notesTitle,notesSummary; readonly TreeView notesTree; readonly Button addRunning; readonly TextBox searchBox,newNote; readonly Button noteFilter; int filterIndex; readonly ColumnDefinition runningGap,runningColumn; readonly DockPanel runningPane; bool refreshingSaved; bool hotkeyRegistered; Profile recentProfile; readonly DispatcherTimer runningTimer;
   readonly Dictionary<string,RunningApp> runningMetadata=new Dictionary<string,RunningApp>(StringComparer.OrdinalIgnoreCase); string runningSignature;
   readonly Forms.NotifyIcon tray; readonly System.Drawing.Icon customTrayIcon; readonly DispatcherTimer timer; bool preview, exiting; IntPtr lastTarget; uint self=(uint)Process.GetCurrentProcess().Id; uint cachedPid; string cachedPath; DateTime cachedAt;
-  internal Controller(Application app){this.app=app;db=Store.Load();overlay=new Overlay(Save,()=>{preview=false;overlayHide();ShowManager();});
+  internal Controller(Application app){this.app=app;db=Store.Load();overlay=new Overlay(Save,()=>{preview=false;overlayHide();ShowManager();},p=>{ShowManager();SelectProfile(p);EditProfile();});
    var main=new DockPanel{Margin=new Thickness(24,22,24,14)};var brandIcon=RunningApps.Icon(Process.GetCurrentProcess().MainModule.FileName);
    var footer=new StackPanel();footer.Children.Add(new Border{Height=1,Background=Ui.B("#30404A"),Margin=new Thickness(0,0,0,12)});var actions=new WrapPanel();actions.Children.Add(Ui.Btn("Vybrat EXE ručně",Add));actions.Children.Add(Ui.Btn("Spustit",Launch));actions.Children.Add(Ui.Btn("Import JSON",Import));actions.Children.Add(Ui.Btn("Export JSON",Export));actions.Children.Add(Ui.Btn("Nastavení profilu",EditProfile));actions.Children.Add(Ui.Btn("Odstranit",Remove));actions.Children.Add(Ui.Btn("Vyzkoušet bubliny",Demo));actions.Children.Add(Ui.Btn("Skrýt do lišty",()=>manager.Hide()));footer.Children.Add(actions);var startup=new CheckBox{Content="Spouštět Bubbl při přihlášení do Windows",Foreground=Ui.B("#CBD8DD"),Margin=new Thickness(0,5,0,8),IsChecked=StartupEnabled()};startup.Click+=(s,e)=>{try{SetStartup(startup.IsChecked==true);}catch(Exception ex){MessageBox.Show(ex.Message,"Bubbl");startup.IsChecked=StartupEnabled();}};footer.Children.Add(startup);footer.Children.Add(Ui.Muted("Ikona u titulku aplikace otevře poznámky. Při přepnutí programu nebo fullscreenu se skryjí.",11));DockPanel.SetDock(footer,Dock.Bottom);main.Children.Add(footer);
-   var columns=new Grid{Margin=new Thickness(0,0,0,14)};columns.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});columns.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(18)});columns.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1.15,GridUnitType.Star)});columns.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(18)});columns.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1.15,GridUnitType.Star)});
+   var tools=new DockPanel{Margin=new Thickness(0,0,0,14)};var showRunning=Ui.Btn("Otevřené aplikace",ToggleRunning);DockPanel.SetDock(showRunning,Dock.Right);tools.Children.Add(showRunning);searchBox=Ui.Field("");searchBox.Margin=new Thickness(0,0,8,0);searchBox.ToolTip="Hledat název aplikace nebo poznámky";var searchLabel=Ui.Muted("Hledat",12);searchLabel.VerticalAlignment=VerticalAlignment.Center;searchLabel.Margin=new Thickness(0,0,8,0);DockPanel.SetDock(searchLabel,Dock.Left);tools.Children.Add(searchLabel);tools.Children.Add(searchBox);DockPanel.SetDock(tools,Dock.Top);main.Children.Add(tools);
+   var columns=new Grid{Margin=new Thickness(0,0,0,14)};columns.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});columns.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(18)});columns.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1.15,GridUnitType.Star)});runningGap=new ColumnDefinition{Width=new GridLength(18)};runningColumn=new ColumnDefinition{Width=new GridLength(1.15,GridUnitType.Star)};columns.ColumnDefinitions.Add(runningGap);columns.ColumnDefinitions.Add(runningColumn);
    var savedPanel=new DockPanel();var savedHead=Ui.Heading("Moje aplikace");savedHead.Margin=new Thickness(0,0,0,9);DockPanel.SetDock(savedHead,Dock.Top);savedPanel.Children.Add(savedHead);
    list=new ListBox{Foreground=Ui.B("#E3F0F0")};ScrollViewer.SetHorizontalScrollBarVisibility(list,ScrollBarVisibility.Disabled);list.MouseDoubleClick+=(s,e)=>{var source=e.OriginalSource as DependencyObject;if(source!=null&&ItemsControl.ContainerFromElement(list,source) is ListBoxItem)Launch();};savedPanel.Children.Add(list);columns.Children.Add(savedPanel);
    var notesPanel=new DockPanel();Grid.SetColumn(notesPanel,2);columns.Children.Add(notesPanel);
    notesTitle=Ui.Heading("Poznámky");notesTitle.Margin=new Thickness(0,0,0,6);DockPanel.SetDock(notesTitle,Dock.Top);notesPanel.Children.Add(notesTitle);
    notesSummary=Ui.Muted("Vyber aplikaci vlevo.");notesSummary.Margin=new Thickness(0,0,0,8);DockPanel.SetDock(notesSummary,Dock.Top);notesPanel.Children.Add(notesSummary);
+   var filters=new WrapPanel{Margin=new Thickness(0,0,0,8)};noteFilter=Ui.Btn("Filtr: Vše",CycleFilter);noteFilter.ToolTip="Přepíná Vše / Otevřené / Hotové";filters.Children.Add(noteFilter);DockPanel.SetDock(filters,Dock.Top);notesPanel.Children.Add(filters);
+   var addRow=new DockPanel{Margin=new Thickness(0,6,0,0)};var addLabel=Ui.Muted("Nová poznámka · Enter",11);DockPanel.SetDock(addLabel,Dock.Top);addRow.Children.Add(addLabel);newNote=Ui.Field("");newNote.Margin=new Thickness(0,4,0,0);newNote.MaxLength=180;addRow.Children.Add(newNote);DockPanel.SetDock(addRow,Dock.Bottom);notesPanel.Children.Add(addRow);newNote.PreviewKeyDown+=(s,e)=>{if(e.Key==Key.Enter){AddManagerNote();e.Handled=true;}};
    notesTree=new TreeView{Foreground=Ui.B("#E3F0F0")};ScrollViewer.SetHorizontalScrollBarVisibility(notesTree,ScrollBarVisibility.Auto);notesPanel.Children.Add(notesTree);
    list.SelectionChanged+=(s,e)=>{if(!refreshingSaved)RefreshNotes();};
-   var runningPanel=new DockPanel();Grid.SetColumn(runningPanel,4);columns.Children.Add(runningPanel);
+   var runningPanel=new DockPanel();runningPane=runningPanel;Grid.SetColumn(runningPanel,4);columns.Children.Add(runningPanel);
    var runningHead=Ui.Heading("Otevřené aplikace");runningHead.Margin=new Thickness(0,0,0,6);DockPanel.SetDock(runningHead,Dock.Top);runningPanel.Children.Add(runningHead);
    var runningHint=Ui.Muted("Dvojklikem přidáš aplikaci.");runningHint.Margin=new Thickness(0,0,0,8);DockPanel.SetDock(runningHint,Dock.Top);runningPanel.Children.Add(runningHint);
    var runningFooter=new StackPanel{Margin=new Thickness(0,8,0,0)};var runningActions=new WrapPanel();addRunning=Ui.Btn("Přidat vybranou",AddRunning);addRunning.IsEnabled=false;runningActions.Children.Add(addRunning);runningActions.Children.Add(Ui.Btn("Obnovit",()=>RefreshRunning(true)));runningFooter.Children.Add(runningActions);runningStatus=Ui.Muted("Načítání oken…",11);runningFooter.Children.Add(runningStatus);DockPanel.SetDock(runningFooter,Dock.Bottom);runningPanel.Children.Add(runningFooter);
@@ -385,24 +420,33 @@ namespace Bubbl {
    ScrollViewer.SetHorizontalScrollBarVisibility(runningList,ScrollBarVisibility.Disabled);runningList.SelectionChanged+=(s,e)=>UpdateRunningButton();runningList.MouseDoubleClick+=(s,e)=>{var source=e.OriginalSource as DependencyObject;if(source!=null&&ItemsControl.ContainerFromElement(runningList,source) is ListBoxItem)AddRunning();};runningPanel.Children.Add(runningList);main.Children.Add(columns);
    manager=Ui.Dialog("Bubbl · aplikace",main,Math.Min(1110,SystemParameters.WorkArea.Width),Math.Min(660,SystemParameters.WorkArea.Height),true,brandIcon);manager.MinWidth=Math.Min(760,SystemParameters.WorkArea.Width);manager.MinHeight=Math.Min(500,SystemParameters.WorkArea.Height);if(brandIcon!=null)manager.Icon=brandIcon;manager.Closing+=(s,e)=>{if(!exiting){e.Cancel=true;manager.Hide();}};
    try{customTrayIcon=System.Drawing.Icon.ExtractAssociatedIcon(Process.GetCurrentProcess().MainModule.FileName);}catch{}tray=new Forms.NotifyIcon{Icon=customTrayIcon??System.Drawing.SystemIcons.Application,Text="Bubbl",Visible=true};var menu=new Forms.ContextMenuStrip();menu.Items.Add("Otevřít přehled",null,(s,e)=>ShowManager());menu.Items.Add("Vyzkoušet bubliny",null,(s,e)=>Demo());menu.Items.Add("Skrýt ukázku",null,(s,e)=>{preview=false;overlayHide();});menu.Items.Add("Ukončit Bubbl",null,(s,e)=>Exit());tray.ContextMenuStrip=menu;tray.DoubleClick+=(s,e)=>ShowManager();
-   timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(250)};timer.Tick+=(s,e)=>Poll();timer.Start();runningTimer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(3)};runningTimer.Tick+=(s,e)=>{if(!exiting&&manager.IsVisible&&manager.WindowState!=WindowState.Minimized&&manager.IsActive)RefreshRunning(false);};runningTimer.Start();manager.Activated+=(s,e)=>RefreshRunning(false);Refresh();ShowManager();
+   timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(250)};timer.Tick+=(s,e)=>Poll();timer.Start();runningTimer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(3)};runningTimer.Tick+=(s,e)=>{if(!exiting&&manager.IsVisible&&manager.WindowState!=WindowState.Minimized&&manager.IsActive)RefreshRunning(false);};runningTimer.Start();manager.Activated+=(s,e)=>RefreshRunning(false);searchBox.TextChanged+=(s,e)=>Refresh();Refresh();ShowManager();
+   var hwnd=new WindowInteropHelper(manager).Handle;var source=HwndSource.FromHwnd(hwnd);if(source!=null)source.AddHook(HotkeyHook);hotkeyRegistered=Native.RegisterHotKey(hwnd,701,0x4000|0x0001|0x0002,0x42);if(!hotkeyRegistered)footer.Children.Add(Ui.Muted("Ctrl+Alt+B není dostupné (zkratku používá jiný program).",11));else footer.Children.Add(Ui.Muted("Ctrl + Alt + B · rychlá poznámka",11));
   }
+  void CycleFilter(){filterIndex=(filterIndex+1)%3;noteFilter.Content="Filtr: "+new string[]{"Vše","Otevřené","Hotové"}[filterIndex];RefreshNotes();}
+  void ToggleRunning(){bool show=runningPane.Visibility!=Visibility.Visible;runningPane.Visibility=show?Visibility.Visible:Visibility.Collapsed;runningGap.Width=new GridLength(show?18:0);runningColumn.Width=show?new GridLength(1.15,GridUnitType.Star):new GridLength(0);if(show)RefreshRunning(true);}
+  IntPtr HotkeyHook(IntPtr hwnd,int msg,IntPtr wp,IntPtr lp,ref bool handled){if(msg==0x0312&&wp.ToInt32()==701){handled=true;QuickActive();}return IntPtr.Zero;}
+  void QuickActive(){if(exiting||overlay.Interacting)return;IntPtr h=Native.GetForegroundWindow();if(h==IntPtr.Zero||h==Native.GetShellWindow()||Native.IsIconic(h)||Native.Fullscreen(h))return;uint pid;Native.GetWindowThreadProcessId(h,out pid);if(pid==self)return;string path=Native.ProcessPath(pid);if(String.IsNullOrEmpty(path)||!File.Exists(path)||!path.EndsWith(".exe",StringComparison.OrdinalIgnoreCase)||(String.Equals(Path.GetFileName(path),"ApplicationFrameHost.exe",StringComparison.OrdinalIgnoreCase)||String.Equals(Path.GetFileName(path),"WWAHost.exe",StringComparison.OrdinalIgnoreCase)))return;var p=FindProfile(path);if(p==null){string name=RunningApps.Name(path);p=new Profile{id=Guid.NewGuid().ToString("N"),name=name,exe=path,args="",nodes=new List<Note>{new Note{id="root",text=name,x=500,y=330}}};db.profiles.Add(p);}p.lastUsed=DateTime.UtcNow.Ticks;Save();preview=false;lastTarget=h;overlay.Present(p,h,false);overlay.QuickNote();}
+  void AddManagerNote(){var p=Selected();var text=newNote.Text.Trim();if(p==null||text.Length==0||p.nodes.Count>=1500)return;var selected=notesTree.SelectedItem as TreeViewItem;var parent=selected==null?null:selected.Tag as Note;if(parent==null)parent=p.nodes.First(n=>n.id=="root");double r=parent.id=="root"?32:26;double x=parent.x+100,y=parent.y;double best=Double.PositiveInfinity;for(int i=0;i<24;i++){double angle=i*Math.PI/4,distance=100+(i/8)*65;double a=parent.x+Math.Cos(angle)*distance,b=parent.y+Math.Sin(angle)*distance;if(p.layoutWidth>0){a=Math.Max(r,Math.Min(p.layoutWidth-r,a));b=Math.Max(r,Math.Min(p.layoutHeight-r,b));}double cost=p.nodes.Sum(n=>Math.Max(0,(n.radius>0?n.radius:32)+r+8-Math.Sqrt((n.x-a)*(n.x-a)+(n.y-b)*(n.y-b))))*100+distance;if(cost<best){best=cost;x=a;y=b;}}p.nodes.Add(new Note{id=Guid.NewGuid().ToString("N"),parent=parent.id,text=text,x=x,y=y,radius=r});newNote.Clear();Save();}
   void overlayHide(){overlay.Conceal();}
-  void Save(){try{if(db.profiles.Any(p=>!Store.Valid(p.nodes)))return;db.version=2;Store.Save(db);Refresh();if(manager.IsVisible&&manager.IsActive)RefreshRunning(false);}catch(Exception e){MessageBox.Show("Uložení selhalo: "+e.Message,"Bubbl");}}
+  void Save(){try{if(db.profiles.Any(p=>!Store.Valid(p.nodes)))return;db.version=3;Store.Save(db);Refresh();if(manager.IsVisible&&manager.IsActive)RefreshRunning(false);}catch(Exception e){MessageBox.Show("Uložení selhalo: "+e.Message,"Bubbl");}}
   Profile Selected(){var item=list.SelectedItem as ListBoxItem;return item==null?null:item.Tag as Profile;}
   string Counts(Profile p){int total=p.nodes.Count(n=>n.id!="root");int done=p.nodes.Count(n=>n.id!="root"&&n.done);return total+" celkem · "+(total-done)+" otevřeno · "+done+" hotovo";}
   ImageSource ProfileIcon(Profile p){if(String.IsNullOrEmpty(p.exe))return RunningApps.Icon(Process.GetCurrentProcess().MainModule.FileName);RunningApp meta;if(!runningMetadata.TryGetValue(p.exe,out meta)){meta=new RunningApp{Path=p.exe,Name=RunningApps.Name(p.exe),Icon=RunningApps.Icon(p.exe)};runningMetadata[p.exe]=meta;}return meta.Icon;}
-  void Refresh(){var current=Selected();refreshingSaved=true;try{list.Items.Clear();foreach(var p in db.profiles){var row=new DockPanel();var icon=ProfileIcon(p);if(icon!=null){var image=new Image{Source=icon,Width=30,Height=30,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,9,0)};DockPanel.SetDock(image,Dock.Left);row.Children.Add(image);}var stack=new StackPanel();var name=Ui.Text(p.name,15);name.FontWeight=FontWeights.SemiBold;stack.Children.Add(name);var counts=Ui.Muted(Counts(p),12);counts.Foreground=Ui.B("#8FD5CD");stack.Children.Add(counts);row.Children.Add(stack);var item=new ListBoxItem{Content=row,Tag=p,HorizontalContentAlignment=HorizontalAlignment.Stretch,ToolTip=p.exe};list.Items.Add(item);if(current==p)item.IsSelected=true;}if(list.SelectedIndex<0&&list.Items.Count>0)list.SelectedIndex=0;}finally{refreshingSaved=false;}RefreshNotes();}
-  void RefreshNotes(){notesTree.Items.Clear();var p=Selected();if(p==null){notesTitle.Text="Poznámky";notesSummary.Text="Vyber aplikaci vlevo.";return;}notesTitle.Text="Poznámky";notesSummary.Text=p.name+" · "+Counts(p);if(p.nodes.Count<=1){notesTree.Items.Add(Ui.Text("Zatím žádné poznámky.",13));return;}
-   var children=p.nodes.Where(n=>n.id!="root").ToLookup(n=>n.parent);foreach(var note in children["root"])notesTree.Items.Add(NoteItem(note,children));}
-  TreeViewItem NoteItem(Note n,ILookup<string,Note> children){var header=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,3,0,3)};header.Children.Add(new Ellipse{Width=9,Height=9,Margin=new Thickness(0,0,7,0),VerticalAlignment=VerticalAlignment.Center,Fill=Ui.B(n.done?"#679E84":"#8FD5CD")});var text=Ui.Text(n.text,13);text.MaxWidth=230;if(n.done){text.Foreground=Ui.B("#9EBBB1");text.TextDecorations=TextDecorations.Strikethrough;}header.Children.Add(text);var item=new TreeViewItem{Header=header,Foreground=Ui.B("#DFE9ED"),IsExpanded=true,ToolTip=(n.done?"Hotovo: ":"Otevřeno: ")+n.text};foreach(var child in children[n.id])item.Items.Add(NoteItem(child,children));return item;}
+  void Refresh(){var current=Selected();refreshingSaved=true;try{list.Items.Clear();foreach(var p in db.profiles.OrderByDescending(a=>a.lastUsed).Where(a=>Matches(a))){var row=new DockPanel();var icon=ProfileIcon(p);if(icon!=null){var image=new Image{Source=icon,Width=30,Height=30,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,9,0)};DockPanel.SetDock(image,Dock.Left);row.Children.Add(image);}var stack=new StackPanel();var name=Ui.Text(p.name,15);name.FontWeight=FontWeights.SemiBold;stack.Children.Add(name);var counts=Ui.Muted(Counts(p),12);counts.Foreground=Ui.B("#8FD5CD");stack.Children.Add(counts);int total=p.nodes.Count(n=>n.id!="root");if(total>0){var progress=new Grid{Height=3,Margin=new Thickness(0,5,0,0)};int done=p.nodes.Count(n=>n.id!="root"&&n.done);progress.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(done,GridUnitType.Star)});progress.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(total-done,GridUnitType.Star)});var track=new Border{Background=Ui.B("#35454E"),CornerRadius=new CornerRadius(2)};Grid.SetColumnSpan(track,2);progress.Children.Add(track);if(done>0)progress.Children.Add(new Border{Background=Ui.B("#8FD5BD"),CornerRadius=new CornerRadius(2)});stack.Children.Add(progress);}row.Children.Add(stack);var item=new ListBoxItem{Content=row,Tag=p,HorizontalContentAlignment=HorizontalAlignment.Stretch,ToolTip=p.exe};list.Items.Add(item);if(current==p)item.IsSelected=true;}if(list.SelectedIndex<0&&list.Items.Count>0)list.SelectedIndex=0;}finally{refreshingSaved=false;}RefreshNotes();}
+  bool ContainsText(string value,string query){return (value??"").IndexOf(query,StringComparison.CurrentCultureIgnoreCase)>=0;}
+  bool Matches(Profile p){string q=searchBox.Text.Trim();return q.Length==0||ContainsText(p.name,q)||p.nodes.Any(n=>ContainsText(n.text,q));}
+  bool NoteMatches(Note n,Profile p){string q=searchBox.Text.Trim();bool text=q.Length==0||ContainsText(p.name,q)||ContainsText(n.text,q);int filter=filterIndex;return text&&(filter<=0||filter==1&&!n.done||filter==2&&n.done);}
+  void RefreshNotes(){notesTree.Items.Clear();var p=Selected();newNote.IsEnabled=p!=null;if(p==null){notesTitle.Text="Poznámky";notesSummary.Text="Vyber aplikaci vlevo.";return;}notesTitle.Text="Poznámky";notesSummary.Text=p.name+" · "+Counts(p);if(p.nodes.Count<=1){notesTree.Items.Add(Ui.Text("Zatím žádné poznámky.",13));return;}
+   var children=p.nodes.Where(n=>n.id!="root").ToLookup(n=>n.parent);foreach(var note in children["root"]){var item=NoteItem(note,children,p);if(item!=null)notesTree.Items.Add(item);}if(notesTree.Items.Count==0)notesTree.Items.Add(Ui.Muted("Žádné odpovídající poznámky."));}
+  TreeViewItem NoteItem(Note n,ILookup<string,Note> children,Profile p){var descendants=children[n.id].Select(c=>NoteItem(c,children,p)).Where(c=>c!=null).ToList();if(!NoteMatches(n,p)&&descendants.Count==0)return null;var header=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,3,0,3)};var check=new CheckBox{IsChecked=n.done,VerticalAlignment=VerticalAlignment.Center,ToolTip="Označit za hotové / otevřené"};check.Click+=(s,e)=>{n.done=check.IsChecked==true;Save();};header.Children.Add(check);var text=Ui.Text(n.text,13);text.MaxWidth=230;text.Foreground=Ui.B(n.done?"#9EBBB1":n.state=="important"?"#E89185":n.state=="doing"?"#E4BD70":"#DFE9ED");if(n.done)text.TextDecorations=TextDecorations.Strikethrough;header.Children.Add(text);var item=new TreeViewItem{Header=header,Tag=n,Foreground=Ui.B("#DFE9ED"),IsExpanded=true,ToolTip=(n.done?"Hotovo: ":"Otevřeno: ")+n.text};foreach(var child in descendants)item.Items.Add(child);return item;}
 
-  void ShowManager(){if(overlay.Busy)return;preview=false;overlayHide();Refresh();if(!manager.IsVisible)manager.Show();if(manager.WindowState==WindowState.Minimized)manager.WindowState=WindowState.Normal;manager.Activate();RefreshRunning(true);}
-  void Add(){var dialog=new OpenFileDialog{Title="Vyber spustitelný soubor programu nebo hry",Filter="Programy (*.exe)|*.exe",CheckFileExists=true};if(dialog.ShowDialog(manager)!=true)return;var path=dialog.FileName;if(db.profiles.Any(p=>String.Equals(p.exe,path,StringComparison.OrdinalIgnoreCase))){MessageBox.Show("Tento program už má profil.","Bubbl");return;}var name=Path.GetFileNameWithoutExtension(path);var pnew=new Profile{id=Guid.NewGuid().ToString("N"),name=name,exe=path,args="",nodes=new List<Note>{new Note{id="root",text=name,x=500,y=330}}};db.profiles.Add(pnew);Save();foreach(ListBoxItem i in list.Items)if(i.Tag==pnew)i.IsSelected=true;EditProfile();}
+  void ShowManager(){if(overlay.Interacting)return;preview=false;overlayHide();Refresh();if(!manager.IsVisible)manager.Show();if(manager.WindowState==WindowState.Minimized)manager.WindowState=WindowState.Normal;manager.Activate();RefreshRunning(true);}
+  void Add(){var dialog=new OpenFileDialog{Title="Vyber spustitelný soubor programu nebo hry",Filter="Programy (*.exe)|*.exe",CheckFileExists=true};if(dialog.ShowDialog(manager)!=true)return;var path=dialog.FileName;if(db.profiles.Any(p=>String.Equals(p.exe,path,StringComparison.OrdinalIgnoreCase))){MessageBox.Show("Tento program už má profil.","Bubbl");return;}var name=Path.GetFileNameWithoutExtension(path);var pnew=new Profile{id=Guid.NewGuid().ToString("N"),name=name,exe=path,args="",nodes=new List<Note>{new Note{id="root",text=name,x=500,y=330}}};db.profiles.Add(pnew);Save();SelectProfile(pnew);EditProfile();}
   Profile FindProfile(string path){return db.profiles.FirstOrDefault(p=>String.Equals(p.exe,path,StringComparison.OrdinalIgnoreCase));}
   RunningApp SelectedRunning(){var item=runningList.SelectedItem as ListBoxItem;return item==null?null:item.Tag as RunningApp;}
   void UpdateRunningButton(){var a=SelectedRunning();addRunning.IsEnabled=a!=null;addRunning.Content=a!=null&&FindProfile(a.Path)!=null?"Zobrazit profil":"Přidat vybranou";}
-  void SelectProfile(Profile p){foreach(ListBoxItem item in list.Items)if(item.Tag==p){list.SelectedItem=item;list.ScrollIntoView(item);break;}}
+  void SelectProfile(Profile p){if(!Matches(p))searchBox.Clear();foreach(ListBoxItem item in list.Items)if(item.Tag==p){list.SelectedItem=item;list.ScrollIntoView(item);break;}}
   void AddRunning(){
    var a=SelectedRunning();if(a==null)return;var existing=FindProfile(a.Path);if(existing!=null){SelectProfile(existing);list.Focus();return;}
    if(!File.Exists(a.Path)){RefreshRunning(true);MessageBox.Show("EXE soubor již není dostupný.","Bubbl");return;}
@@ -410,7 +454,7 @@ namespace Bubbl {
    db.profiles.Add(p);Save();SelectProfile(p);UpdateRunningButton();
   }
   void RefreshRunning(bool force){
-   if(exiting||!manager.IsVisible)return;
+   if(exiting||!manager.IsVisible||runningPane.Visibility!=Visibility.Visible)return;
    try{
     int unavailable;var apps=RunningApps.Scan(self,runningMetadata,out unavailable);
     string signature=Store.Json.Serialize(apps.Select(a=>new {a.Path,a.Name,Titles=a.Titles.OrderBy(t=>t).ToArray(),Added=FindProfile(a.Path)!=null}).ToArray());
@@ -437,11 +481,11 @@ namespace Bubbl {
   void Demo(){if(overlay.Busy)return;var p=db.profiles.FirstOrDefault(x=>x.id=="demo");if(p==null){try{var path=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Ukazka.json");p=new Profile{id="demo",name="Ukázka · Saladin",exe="",args="",nodes=Store.ReadNotes(path)};db.profiles.Add(p);Save();}catch(Exception e){MessageBox.Show(e.Message,"Bubbl · ukázka");return;}}Preview(p);}
   void Preview(Profile p){if(overlay.Busy)return;preview=true;IntPtr target=new WindowInteropHelper(manager).Handle;if(target==IntPtr.Zero)target=Native.GetForegroundWindow();manager.Hide();lastTarget=target;overlay.Present(p,target,true);}
   string Exe(uint pid){if(pid==cachedPid&&(DateTime.UtcNow-cachedAt).TotalSeconds<3)return cachedPath;cachedPid=pid;cachedAt=DateTime.UtcNow;cachedPath=Native.ProcessPath(pid);return cachedPath;}
-  void Poll(){if(exiting||overlay.Busy)return;if(preview){overlay.RefreshDesktop();return;}IntPtr h=Native.GetForegroundWindow();if(h==IntPtr.Zero){overlayHide();return;}uint pid;Native.GetWindowThreadProcessId(h,out pid);if(pid==self){if(manager.IsActive)overlayHide();return;}if(Native.IsIconic(h)||Native.Fullscreen(h)){overlayHide();return;}var path=Exe(pid);var p=path==null?null:db.profiles.FirstOrDefault(a=>!String.IsNullOrEmpty(a.exe)&&String.Equals(a.exe,path,StringComparison.OrdinalIgnoreCase));if(p==null){overlayHide();return;}lastTarget=h;overlay.Present(p,h,false);}
+  void Poll(){if(exiting||overlay.Interacting)return;if(preview){overlay.RefreshDesktop();return;}IntPtr h=Native.GetForegroundWindow();if(h==IntPtr.Zero){overlayHide();return;}uint pid;Native.GetWindowThreadProcessId(h,out pid);if(pid==self){if(manager.IsActive)overlayHide();return;}if(Native.IsIconic(h)||Native.Fullscreen(h)){overlayHide();return;}var path=Exe(pid);var p=path==null?null:db.profiles.FirstOrDefault(a=>!String.IsNullOrEmpty(a.exe)&&String.Equals(a.exe,path,StringComparison.OrdinalIgnoreCase));if(p==null){recentProfile=null;overlayHide();return;}if(recentProfile!=p){recentProfile=p;long now=DateTime.UtcNow.Ticks;if(now-p.lastUsed>TimeSpan.FromSeconds(30).Ticks){p.lastUsed=now;Save();}}lastTarget=h;overlay.Present(p,h,false);}
   const string RunKey=@"Software\Microsoft\Windows\CurrentVersion\Run";
   bool StartupEnabled(){using(var k=Registry.CurrentUser.OpenSubKey(RunKey)){return k!=null&&k.GetValue("Bubbl")!=null;}}
   void SetStartup(bool enable){using(var k=Registry.CurrentUser.CreateSubKey(RunKey)){if(enable)k.SetValue("Bubbl","\""+Process.GetCurrentProcess().MainModule.FileName+"\"",RegistryValueKind.String);else k.DeleteValue("Bubbl",false);}}
-  void Exit(){exiting=true;timer.Stop();runningTimer.Stop();tray.Visible=false;tray.Dispose();if(customTrayIcon!=null)customTrayIcon.Dispose();app.Shutdown();}
+  void Exit(){exiting=true;if(hotkeyRegistered)Native.UnregisterHotKey(new WindowInteropHelper(manager).Handle,701);timer.Stop();runningTimer.Stop();tray.Visible=false;tray.Dispose();if(customTrayIcon!=null)customTrayIcon.Dispose();app.Shutdown();}
  }
  public static class Program {
   [STAThread] public static void Main(){bool first;using(var mutex=new System.Threading.Mutex(true,"Local\\BubblDesktop01",out first)){if(!first){MessageBox.Show("Bubbl už běží. Najdeš ho v systémové liště.","Bubbl");return;}try{Native.SetProcessDPIAware();var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};app.DispatcherUnhandledException+=(s,e)=>{MessageBox.Show(e.Exception.ToString(),"Bubbl · chyba");e.Handled=true;};var controller=new Controller(app);app.Run();GC.KeepAlive(controller);}catch(Exception e){MessageBox.Show(e.ToString(),"Bubbl · chyba spuštění");}}}
