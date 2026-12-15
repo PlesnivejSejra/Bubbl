@@ -1,0 +1,133 @@
+{
+  "version": 1,
+  "nodes": [
+    {
+      "id": "root",
+      "parent": null,
+      "text": "Saladin",
+      "x": 500,
+      "y": 330,
+      "done": false
+    },
+    {
+      "id": "inv",
+      "parent": "root",
+      "text": "Inventář",
+      "x": 329,
+      "y": 208,
+      "done": false
+    },
+    {
+      "id": "veh",
+      "parent": "root",
+      "text": "Vozidlo",
+      "x": 685,
+      "y": 202,
+      "done": false
+    },
+    {
+      "id": "world",
+      "parent": "root",
+      "text": "Svět",
+      "x": 703,
+      "y": 436,
+      "done": false
+    },
+    {
+      "id": "test",
+      "parent": "root",
+      "text": "Testování",
+      "x": 330,
+      "y": 462,
+      "done": false
+    },
+    {
+      "id": "i1",
+      "parent": "inv",
+      "text": "Batoh",
+      "x": 165,
+      "y": 125,
+      "done": false
+    },
+    {
+      "id": "i2",
+      "parent": "inv",
+      "text": "Ukládání",
+      "x": 315,
+      "y": 72,
+      "done": false
+    },
+    {
+      "id": "i3",
+      "parent": "inv",
+      "text": "Recepty",
+      "x": 165,
+      "y": 258,
+      "done": true
+    },
+    {
+      "id": "v1",
+      "parent": "veh",
+      "text": "Fyzika",
+      "x": 660,
+      "y": 68,
+      "done": false
+    },
+    {
+      "id": "v2",
+      "parent": "veh",
+      "text": "Motor",
+      "x": 842,
+      "y": 117,
+      "done": false
+    },
+    {
+      "id": "v3",
+      "parent": "veh",
+      "text": "Kolize",
+      "x": 867,
+      "y": 254,
+      "done": false
+    },
+    {
+      "id": "w1",
+      "parent": "world",
+      "text": "Loot",
+      "x": 868,
+      "y": 391,
+      "done": false
+    },
+    {
+      "id": "w2",
+      "parent": "world",
+      "text": "Budovy",
+      "x": 849,
+      "y": 536,
+      "done": false
+    },
+    {
+      "id": "t1",
+      "parent": "test",
+      "text": "Start hry",
+      "x": 173,
+      "y": 425,
+      "done": false
+    },
+    {
+      "id": "t2",
+      "parent": "test",
+      "text": "Save / load",
+      "x": 259,
+      "y": 585,
+      "done": false
+    },
+    {
+      "id": "t3",
+      "parent": "test",
+      "text": "UI",
+      "x": 465,
+      "y": 570,
+      "done": false
+    }
+  ]
+}
