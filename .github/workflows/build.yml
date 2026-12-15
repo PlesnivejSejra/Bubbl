@@ -1,0 +1,32 @@
+name: Windows build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sestavení Bubbl
+        shell: cmd
+        run: call Sestavit.cmd
+      - name: Záznam sestavení
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sestaveni-log
+          path: sestaveni.log
+          if-no-files-found: warn
+      - name: Sestavená aplikace
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bubbl-Windows
+          path: Bubbl.exe
+          if-no-files-found: error
