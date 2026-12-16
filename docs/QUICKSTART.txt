@@ -1,0 +1,24 @@
+Bubbl 0.8 - Windows 10/11
+MIT License - see LICENSE
+
+EN
+Extract the entire archive and run Bubbl.exe. No installation.
+Keep Ukazka.json next to the executable for the demo.
+Requires .NET Framework 4.7.2 or 4.8.
+Language: Czech on Czech Windows, English elsewhere by default.
+Choose Jazyk / Language in the dashboard, save, then quit Bubbl
+from its system tray menu and launch it again.
+Quit the previous version before upgrading. Existing notes are kept
+in %LOCALAPPDATA%\Bubbl\profiles.json; back up this directory first.
+
+CZ
+Rozbal celý archiv a spusť Bubbl.exe. Bez instalace.
+Ukazka.json ponech vedle EXE pro funkci Vyzkoušet bubliny.
+Vyžaduje .NET Framework 4.7.2 nebo 4.8.
+Jazyk: čeština na českých Windows, jinak angličtina.
+V přehledu vyber Jazyk / Language, ulož, ukonči Bubbl přes ikonu
+u hodin a znovu jej spusť.
+Před aktualizací ukonči starou verzi. Poznámky zůstávají v
+%LOCALAPPDATA%\Bubbl\profiles.json; tuto složku nejprve zálohuj.
+
+https://github.com/PlesnivejSejra/Bubbl
