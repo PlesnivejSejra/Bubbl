@@ -1,0 +1,73 @@
+name: Publish Bubbl 0.8
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release-0.8.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: release-v0.8
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      SOURCE_SHA: 1dffc3fc3397edc1cf9609516a0fd84945aec191
+      BUILD_RUN: '49873638576'
+      TAG: v0.8
+    steps:
+      - name: Retrieve successful Windows build
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/actions/runs/$BUILD_RUN" --jq '.head_sha + " " + .conclusion' | grep -Fx "$SOURCE_SHA success"
+          gh run download "$BUILD_RUN" --repo "$REPO" --name Bubbl-Windows --dir dist
+          for file in Bubbl.exe Ukazka.json LICENSE README.txt; do
+            test -s "dist/$file"
+          done
+          (cd dist && zip -q ../Bubbl-v0.8-Windows.zip Bubbl.exe Ukazka.json LICENSE README.txt)
+          sha256sum Bubbl-v0.8-Windows.zip > Bubbl-v0.8-Windows.zip.sha256
+      - name: Publish stable release
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            echo "Release already exists; not replacing any assets."
+            exit 0
+          fi
+          if ref=$(gh api "repos/$REPO/git/ref/tags/$TAG" --jq '.object.sha' 2>/dev/null); then
+            test "$ref" = "$SOURCE_SHA" || { echo "Existing tag differs from tested commit"; exit 1; }
+          fi
+          cat > release-notes.md <<'EOF'
+          ## English
+          - Czech and English interface, automatically selected according to the Windows display language.
+          - Manual language selection in **Jazyk / Language**, applied after restarting Bubbl.
+          - Translations embedded in the EXE; no extra language files required.
+          - Existing notes and their layout remain compatible with v0.7.1.
+          - Windows build and localization checks passed; the project owner confirmed the version works.
+
+          **Download:** Extract Bubbl-v0.8-Windows.zip and run Bubbl.exe. No installation required. Windows 10/11 with .NET Framework 4.7.2 or 4.8. Quit the old version and back up your notes before upgrading. Keep Ukazka.json beside the executable for the demo.
+
+          ## Čeština
+          - České a anglické rozhraní s automatickým výběrem podle jazyka Windows.
+          - Ruční výběr v **Jazyk / Language** s účinkem po restartu Bubbl.
+          - Překlady zabudované přímo do EXE.
+          - Kompatibilita dosavadních poznámek a jejich rozložení s verzí 0.7.1.
+          - Automatické sestavení a kontroly lokalizace prošly, funkčnost verze potvrdil autor.
+
+          **Stažení:** Rozbal Bubbl-v0.8-Windows.zip a spusť Bubbl.exe. Bez instalace. Windows 10/11 s .NET Framework 4.7.2 nebo 4.8. Před aktualizací ukonči starou verzi a zálohuj poznámky. Ukazka.json ponech vedle EXE pro ukázku.
+
+          MIT License. Package uses the executable from the successful [Windows build](https://github.com/PlesnivejSejra/Bubbl/actions/runs/49873638576).
+          EOF
+          gh release create "$TAG" Bubbl-v0.8-Windows.zip Bubbl-v0.8-Windows.zip.sha256 --repo "$REPO" --target "$SOURCE_SHA" --title "Bubbl 0.8" --notes-file release-notes.md --latest
+          gh release view "$TAG" --repo "$REPO" --json url,isDraft,isPrerelease,assets
