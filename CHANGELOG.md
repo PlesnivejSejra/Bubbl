@@ -19,6 +19,6 @@ Historie je zpětně rekonstruována z archivů připravených během vývoje v 
 
 ## Otevřené ověření
 
-- Běh verze 0.7.1 ve Windows potvrdil autor. Verze 0.8: ověřit oba jazyky, uložení volby, přepnutí po restartu a zachování poznámek.
+- Funkčnost verze 0.8 ve Windows potvrdil autor; automatické sestavení a kontroly lokalizace prošly.
 - Fullscreen, různé titulky oken a smíšené DPI monitorů.
 - Animace, přesun větví a globální klávesová zkratka.
