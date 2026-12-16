@@ -17,6 +17,9 @@ jobs:
       - name: Sestavení Bubbl
         shell: cmd
         run: call Sestavit.cmd
+      - name: Localization checks
+        shell: powershell
+        run: .\tests\Test-Localization.ps1
       - name: Záznam sestavení
         if: always()
         uses: actions/upload-artifact@v4
@@ -24,9 +27,15 @@ jobs:
           name: sestaveni-log
           path: sestaveni.log
           if-no-files-found: warn
+      - name: Prepare portable test package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist -Force | Out-Null
+          Copy-Item Bubbl.exe, Ukazka.json, LICENSE -Destination dist
+          Copy-Item docs/QUICKSTART.txt -Destination dist/README.txt
       - name: Sestavená aplikace
         uses: actions/upload-artifact@v4
         with:
           name: Bubbl-Windows
-          path: Bubbl.exe
+          path: dist/
           if-no-files-found: error

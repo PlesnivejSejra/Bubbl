@@ -4,6 +4,7 @@ Historie je zpětně rekonstruována z archivů připravených během vývoje v 
 
 | Verze | Změny |
 |---|---|
+| 0.8 | Čeština a angličtina, automatický výběr podle jazyka Windows, ruční volba v přehledu s účinkem po restartu. Překlady zabudované do EXE; formát poznámek beze změny. |
 | 0.7.1 | Oprava dvou kolizí lokálních proměnných CS0136; funkce a formát dat beze změny. |
 | 0.7 | Animace, pružnost, korekce překryvu, stavy a ukazatele dokončení; ikonka s počtem poznámek, náhled a rychlé vytvoření; Ctrl+Alt+B, Shift+tažení, vyhledávání a správa poznámek v přehledu. |
 | 0.6 | Bezrámečkové zaoblené okno, vlastní motiv Theme.xaml. Uživatel potvrdil funkčnost. |
@@ -18,6 +19,6 @@ Historie je zpětně rekonstruována z archivů připravených během vývoje v 
 
 ## Otevřené ověření
 
-- Sestavení a běh verze 0.7.1 na Windows.
+- Běh verze 0.7.1 ve Windows potvrdil autor. Verze 0.8: ověřit oba jazyky, uložení volby, přepnutí po restartu a zachování poznámek.
 - Fullscreen, různé titulky oken a smíšené DPI monitorů.
 - Animace, přesun větví a globální klávesová zkratka.

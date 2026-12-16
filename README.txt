@@ -12,6 +12,13 @@ AKTUALIZACE
    formátem pozic; pro návrat obnov tuto zálohu.
 5. Autostart při změně složky vypni a znovu zapni v nové verzi.
 
+NOVINKY 0.8
+- Čeština a angličtina; výchozí volba podle jazyka Windows.
+- Jazyk / Language v přehledu: Automaticky, Čeština, English.
+- Změna se projeví po ukončení a opětovném spuštění Bubbl.
+- Nastavení jazyka je v %LOCALAPPDATA%\Bubbl\language.txt.
+- Texty poznámek ani jejich uložený formát se nemění.
+
 OPRAVA 0.7.1
 - Opraveny dve kolize nazvu lokalnich promennych (CS0136).
 - Funkce a format dat jsou beze zmeny.
