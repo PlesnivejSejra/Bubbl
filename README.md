@@ -18,7 +18,7 @@ Visit [GitHub Releases](https://github.com/PlesnivejSejra/Bubbl/releases) for re
 
 ## Project status
 
-Version **0.8** adds localization and is awaiting interactive Windows verification. The latest confirmed working version is **0.7.1**, which fixes two CS0136 compilation errors. The project owner has confirmed that this version works on Windows. The Git history was reconstructed from preserved development snapshots rather than original commits. See the [changelog](CHANGELOG.md) and [import history](docs/HISTORIE.md) (in Czech).
+The latest confirmed working version is **0.8**, which adds Czech and English localization. The project owner has confirmed it works on Windows, and the automated Windows build and localization checks passed. The Git history was reconstructed from preserved development snapshots rather than original commits. See the [changelog](CHANGELOG.md) and [import history](docs/HISTORIE.md) (in Czech).
 
 ## Features
 
