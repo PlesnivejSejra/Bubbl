@@ -14,11 +14,11 @@ Visit [GitHub Releases](https://github.com/PlesnivejSejra/Bubbl/releases) for re
 
 **Requirements:** Windows 10 or 11 and .NET Framework 4.7.2 or 4.8.
 
-**Language:** The v0.7.1 application interface is currently in Czech. This English documentation does not imply that the application itself has been translated.
+**Language:** Version 0.8 supports Czech and English. By default, Bubbl uses Czech on Czech Windows and English elsewhere. Choose **Jazyk / Language** in the dashboard to override the language, then quit Bubbl from the system tray and launch it again. Existing notes and application names are not translated. Version 0.7.1 remains Czech-only.
 
 ## Project status
 
-The latest confirmed working version is **0.7.1**, which fixes two CS0136 compilation errors. The project owner has confirmed that this version works on Windows. The Git history was reconstructed from preserved development snapshots rather than original commits. See the [changelog](CHANGELOG.md) and [import history](docs/HISTORIE.md) (in Czech).
+Version **0.8** adds localization and is awaiting interactive Windows verification. The latest confirmed working version is **0.7.1**, which fixes two CS0136 compilation errors. The project owner has confirmed that this version works on Windows. The Git history was reconstructed from preserved development snapshots rather than original commits. See the [changelog](CHANGELOG.md) and [import history](docs/HISTORIE.md) (in Czech).
 
 ## Features
 
@@ -59,12 +59,13 @@ If compilation fails, check `sestaveni.log`. If you change the installation fold
 
 ## Data and privacy
 
-Notes are stored in `%LOCALAPPDATA%\Bubbl\profiles.json`. Back up this directory before upgrading. Version 0.7 creates a `profiles.json.pre-v07` backup. Do not use an older version with newer data without restoring the appropriate backup. Keep personal notes and local logs out of the repository.
+Notes are stored in `%LOCALAPPDATA%\Bubbl\profiles.json`. Back up this directory before upgrading. Version 0.7 creates a `profiles.json.pre-v07` backup. Do not use an older version with newer data without restoring the appropriate backup. Keep personal notes and local logs out of the repository. The language preference is stored separately in `%LOCALAPPDATA%\Bubbl\language.txt`.
 
 ## Repository structure
 
 - `Bubbl.cs` — WPF overlay, application manager, Win32 integration, storage and dashboard.
 - `Theme.xaml` — visual theme.
+- `Localization.cs`, `lang/cs.json`, `lang/en.json` — localization and embedded translation dictionaries.
 - `Bubbl.ico`, `Bubbl.png` — application icon.
 - `Sestavit.cmd`, `Spustit.cmd` — build and launch scripts.
 - `Ukazka.json` — example note tree.
