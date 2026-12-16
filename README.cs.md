@@ -10,7 +10,7 @@ Bubbl je minimalistický správce poznámek navázaných na aplikace a hry. Mís
 
 ## Stav projektu
 
-Poslední připravená verze: **0.7.1** (oprava dvou chyb kompilace CS0136). Verze 0.7.1 byla uživatelem potvrzena jako funkční ve Windows. Historie Git je rekonstrukcí dochovaných snímků, ne původními commity. Podrobnosti viz [CHANGELOG](CHANGELOG.md) a [historie importu](docs/HISTORIE.md).
+Verze **0.8** přidává lokalizaci a čeká na praktické ověření ve Windows. Poslední potvrzená funkční verze: **0.7.1** (oprava dvou chyb kompilace CS0136). Verze 0.7.1 byla uživatelem potvrzena jako funkční ve Windows. Historie Git je rekonstrukcí dochovaných snímků, ne původními commity. Podrobnosti viz [CHANGELOG](CHANGELOG.md) a [historie importu](docs/HISTORIE.md).
 
 ## Funkce
 
@@ -25,7 +25,7 @@ Poslední připravená verze: **0.7.1** (oprava dvou chyb kompilace CS0136). Ver
 
 Hotové balíčky pro Windows najdeš v sekci [Releases](https://github.com/PlesnivejSejra/Bubbl/releases). Pokud je u vydání dostupný ZIP s aplikací, rozbal celý archiv a spusť `Bubbl.exe`. Soubor `Ukazka.json` ponech vedle EXE pro funkci Vyzkoušet bubliny.
 
-**Pozor:** Rozhraní verze 0.7.1 je zatím v češtině.
+**Jazyk:** Verze 0.8 podporuje češtinu a angličtinu. Automaticky použije češtinu na českých Windows, jinak angličtinu. V přehledu lze jazyk změnit tlačítkem **Jazyk / Language**. Poté Bubbl ukonči přes ikonu u hodin a znovu spusť. Existující poznámky a názvy aplikací se nepřekládají. Verze 0.7.1 je pouze česky.
 
 ## Sestavení ze zdrojového kódu
 
@@ -56,12 +56,13 @@ Při chybě sestavení zkontroluj `sestaveni.log`. Při změně instalační slo
 
 ## Data a soukromí
 
-Data: `%LOCALAPPDATA%\Bubbl\profiles.json`. Před aktualizací doporučujeme zálohu této složky. Verze 0.7 vytváří `profiles.json.pre-v07`. Starší verzi nepoužívej nad novým formátem bez obnovy odpovídající zálohy. Osobní poznámky a logy nepatří do GitHubu.
+Data: `%LOCALAPPDATA%\Bubbl\profiles.json`. Před aktualizací doporučujeme zálohu této složky. Verze 0.7 vytváří `profiles.json.pre-v07`. Starší verzi nepoužívej nad novým formátem bez obnovy odpovídající zálohy. Osobní poznámky a logy nepatří do GitHubu. Volba jazyka je uložena odděleně v `%LOCALAPPDATA%\Bubbl\language.txt`.
 
 ## Struktura
 
 - `Bubbl.cs`: WPF overlay, správce aplikací, Win32 integrace, ukládání a hlavní okno.
 - `Theme.xaml`: grafický motiv.
+- `Localization.cs`, `lang/cs.json`, `lang/en.json`: lokalizace a zabudované překladové slovníky.
 - `Bubbl.ico`, `Bubbl.png`: ikona aplikace.
 - `Sestavit.cmd`, `Spustit.cmd`: sestavení a spuštění.
 - `Ukazka.json`: ukázkový strom.
