@@ -1,74 +1,85 @@
 # Bubbl
 
-<p align="center"><img src="Bubbl.png" width="96" alt="Ikona Bubbl"></p>
+**English** · [Čeština](README.cs.md)
 
-**Kontextové poznámky pro Windows. Otevři program, udělej úkol, bublina zmizí.**
+<p align="center"><img src="Bubbl.png" width="96" alt="Bubbl application icon"></p>
 
-Bubbl je minimalistický správce poznámek navázaných na aplikace a hry. Místo klasických lístků používá interaktivní strom kruhových bublin nad aktivním oknem. Funguje lokálně, bez účtu a bez cloudu.
+**Contextual notes for Windows. Open an app, finish a task, let the bubble disappear.**
 
-## Stav projektu
+Bubbl is a lightweight note manager for individual Windows applications and games. Instead of conventional sticky notes, it displays an interactive tree of circular bubbles over the active application. Everything is stored locally, with no account or cloud service required.
 
-Poslední připravená verze: **0.7.1** (oprava dvou chyb kompilace CS0136). Verze 0.7.1 byla uživatelem potvrzena jako funkční ve Windows. Historie Git je rekonstrukcí dochovaných snímků, ne původními commity. Podrobnosti viz [CHANGELOG](CHANGELOG.md) a [historie importu](docs/HISTORIE.md).
+## Download and run
 
-## Funkce
+Visit [GitHub Releases](https://github.com/PlesnivejSejra/Bubbl/releases) for ready-to-run Windows packages. When a release ZIP containing the application is available, extract the entire archive and run `Bubbl.exe`. Keep `Ukazka.json` next to the executable to use the demo.
 
-- Poznámky přiřazené k EXE, automatické rozpoznání otevřených aplikací a jejich ikon.
-- Malá ikona u titulku aktivního okna, rozbalení a izolace větví.
-- Nový potomek tažením za okraj, psaní přímo do bubliny.
-- Přesun větví, individuální velikost, lokální JSON, více monitorů.
-- Barevné stavy, animace, ukazatel dokončení, globální zkratka.
-- Bezrámečkový tmavý přehled, vyhledávání a správa poznámek bez spuštění programu.
+**Requirements:** Windows 10 or 11 and .NET Framework 4.7.2 or 4.8.
 
-## Sestavení a spuštění
+**Language:** The v0.7.1 application interface is currently in Czech. This English documentation does not imply that the application itself has been translated.
 
-Windows 10/11, .NET Framework 4.7.2 nebo 4.8 a dostupný kompilátor C#. Bez externích knihoven.
+## Project status
 
-1. Ukonči staré Bubbl přes ikonu u hodin.
-2. V kořeni repozitáře spusť `Sestavit.cmd` a poté `Spustit.cmd`. První spuštění může sestavit EXE samo, pokud ještě neexistuje.
-3. V hlavním okně přidej profil dvojklikem na otevřenou aplikaci, případně vyber EXE ručně.
-4. Aktivuj příslušné okno a klikni na malou titulkovou bublinu.
+The latest confirmed working version is **0.7.1**, which fixes two CS0136 compilation errors. The project owner has confirmed that this version works on Windows. The Git history was reconstructed from preserved development snapshots rather than original commits. See the [changelog](CHANGELOG.md) and [import history](docs/HISTORIE.md) (in Czech).
 
-Při chybě sestavení zkontroluj `sestaveni.log`. Při změně instalační složky vypni a znovu zapni autostart. Podrobný původní návod je v [README.txt](README.txt).
+## Features
 
-## Ovládání
+- Notes associated with individual executables, automatic detection of open applications and their icons.
+- A small bubble beside the active window's title-bar controls; expand the entire tree or isolate individual branches.
+- Create child bubbles by dragging their parent's edge and type directly into the new bubble.
+- Move and reparent branches, resize individual bubbles, save notes locally in JSON, and work across multiple monitors.
+- Colour-coded task states, animations, branch progress indicators, and a global keyboard shortcut.
+- A dark, frameless dashboard with search and note management without launching the associated app.
+- Overlay hidden when switching to an unrelated application or entering a detected fullscreen mode.
 
-| Gesto | Akce |
+## Controls
+
+| Gesture | Action |
 |---|---|
-| Klik na ikonu / kořen | Rozbalit nebo sbalit strom |
-| Klik na poznámku | Izolovat větev / návrat |
-| Tažení středu | Přesun větve |
-| Tažení okraje | Nový potomek |
-| Enter / Escape | Uložit / zrušit novou poznámku |
-| Ctrl + kolečko | Změnit velikost bubliny |
-| Shift + tažení na jinou bublinu | Změnit rodiče |
-| Prostřední tlačítko | Hotovo / otevřeno |
-| Pravé tlačítko | Kontextové akce |
-| Ctrl + Alt + B | Nová poznámka pro aktivní aplikaci |
-| Dvojklik na titulkovou ikonu | Rychlá nová poznámka |
+| Click the title-bar icon or root | Expand or collapse the note tree |
+| Click a note | Isolate its branch or return to the full tree |
+| Drag the centre of a bubble | Move the branch |
+| Drag the edge of a bubble | Create a child note |
+| Enter / Escape | Save / cancel a new note |
+| Ctrl + mouse wheel | Resize an individual bubble |
+| Shift + drag onto another bubble | Change the parent |
+| Middle mouse button | Toggle completed / open |
+| Right mouse button | Context menu |
+| Ctrl + Alt + B | Create a note for the active application |
+| Double-click the title-bar icon | Quickly create a note |
 
-## Data a soukromí
+## Build from source
 
-Data: `%LOCALAPPDATA%\Bubbl\profiles.json`. Před aktualizací doporučujeme zálohu této složky. Verze 0.7 vytváří `profiles.json.pre-v07`. Starší verzi nepoužívej nad novým formátem bez obnovy odpovídající zálohy. Osobní poznámky a logy nepatří do GitHubu.
+Bubbl uses C#, WPF and Win32 APIs. No external libraries are required. Building requires an available .NET Framework C# compiler.
 
-## Struktura
+1. Quit any running instance of Bubbl using its system tray menu.
+2. Run `Sestavit.cmd` from the repository root, followed by `Spustit.cmd`. The latter can build the executable on first launch if it is missing.
+3. In the dashboard, double-click an open application to add its profile, or select its executable manually.
+4. Activate the application window and click the small title-bar bubble.
 
-- `Bubbl.cs`: WPF overlay, správce aplikací, Win32 integrace, ukládání a hlavní okno.
-- `Theme.xaml`: grafický motiv.
-- `Bubbl.ico`, `Bubbl.png`: ikona aplikace.
-- `Sestavit.cmd`, `Spustit.cmd`: sestavení a spuštění.
-- `Ukazka.json`: ukázkový strom.
-- `prototypes/Bubbl.html`: poslední HTML prototyp; starší verze jsou v tazích `prototype-v*`.
-- `docs/`: historie a ruční testovací scénáře.
-- `AGENTS.md`: pravidla dalšího vývoje.
+If compilation fails, check `sestaveni.log`. If you change the installation folder, disable and re-enable automatic startup. The original detailed Czech instructions are in [README.txt](README.txt).
 
-## Filozofie
+## Data and privacy
 
-Rychlý klik a zápis. Žádné trvalé ovládací prvky na bublinách, povinný cloud, obrázkové či odkazové bubliny, odkládání nebo komplikovaný úkolovník. Nové funkce nesmí zpomalovat běžné používání.
+Notes are stored in `%LOCALAPPDATA%\Bubbl\profiles.json`. Back up this directory before upgrading. Version 0.7 creates a `profiles.json.pre-v07` backup. Do not use an older version with newer data without restoring the appropriate backup. Keep personal notes and local logs out of the repository.
 
-## Známá omezení
+## Repository structure
 
-Fullscreen se rozpoznává odhadem. Smíšené DPI, kompatibilita s různými titulky oken a průchod kliků kolem spojnic vyžadují praktické ověření. WPF nebylo ve vývojovém linuxovém prostředí spuštěno. Automatický build nenahrazuje test interakce s okny Windows.
+- `Bubbl.cs` — WPF overlay, application manager, Win32 integration, storage and dashboard.
+- `Theme.xaml` — visual theme.
+- `Bubbl.ico`, `Bubbl.png` — application icon.
+- `Sestavit.cmd`, `Spustit.cmd` — build and launch scripts.
+- `Ukazka.json` — example note tree.
+- `prototypes/Bubbl.html` — last HTML prototype; earlier versions are available under the `prototype-v*` tags.
+- `docs/` — project history and manual test scenarios.
+- `AGENTS.md` — development guidelines.
 
-## Licence
+## Design philosophy
 
-Bubbl je dostupný pod licencí [MIT](LICENSE).
+Click, type, get back to work. No permanent controls on bubbles, mandatory cloud services, image or link bubbles, snoozing, or complicated task management. New features should never slow down everyday note-taking.
+
+## Known limitations
+
+Fullscreen detection is heuristic. Mixed-DPI monitors, unusual window title bars and click-through behaviour around connecting lines require practical testing. Automated Windows builds do not replace interactive testing of the overlay.
+
+## License
+
+Bubbl is released under the [MIT License](LICENSE).
