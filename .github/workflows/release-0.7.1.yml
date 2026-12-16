@@ -1,0 +1,73 @@
+name: Publish Bubbl 0.7.1
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release-0.7.1.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-v0.7.1
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 7fceff691b9268332f70a7aa2c92783f96e988e2
+      - name: Build confirmed 0.7.1 source
+        shell: cmd
+        run: call Sestavit.cmd
+      - name: Prepare portable package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist | Out-Null
+          Copy-Item Bubbl.exe, Ukazka.json, LICENSE -Destination dist
+          @'
+          Bubbl 0.7.1 - Windows 10/11
+
+          CZ: Rozbal cely ZIP a spust Bubbl.exe. Bez instalace.
+          Ukazka.json ponech vedle EXE pro funkci Vyzkouset bubliny.
+          Pri aktualizaci nejdrive ukonci predchozi Bubbl.
+          Vyzaduje .NET Framework 4.7.2 nebo 4.8.
+
+          EN: Extract the entire ZIP and run Bubbl.exe. No installation.
+          Keep Ukazka.json next to the executable for the demo.
+          Quit Bubbl before upgrading. Requires .NET Framework 4.7.2 or 4.8.
+
+          https://github.com/PlesnivejSejra/Bubbl
+          MIT License - see LICENSE.
+          '@ | Set-Content -Encoding utf8 dist/README.txt
+          Compress-Archive -Path dist/* -DestinationPath Bubbl-v0.7.1-Windows-CI.zip
+          $hash = (Get-FileHash Bubbl-v0.7.1-Windows-CI.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  Bubbl-v0.7.1-Windows-CI.zip" | Set-Content -Encoding ascii Bubbl-v0.7.1-Windows-CI.zip.sha256
+      - name: Publish release without replacing an existing release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view v0.7.1 --repo "${{ github.repository }}" 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Release already exists; leaving existing assets unchanged."
+            exit 0
+          }
+          @'
+          První veřejné vydání / First public release.
+
+          **Windows 10/11:** stáhni ZIP, rozbal jej a spusť Bubbl.exe.
+          Download the ZIP, extract it, and run Bubbl.exe. No installer required.
+
+          Verze 0.7.1 opravuje dvě chyby kompilace CS0136. Funkčnost této verze potvrdil autor. Přiložený balíček CI je nově sestaven ze shodného zdrojového kódu na GitHub Actions; nejde o totožný lokálně otestovaný binární soubor.
+          Version 0.7.1 fixes two CS0136 compilation errors. The owner confirmed this version works. The CI package is rebuilt from the same source; it is not the identical locally tested executable.
+
+          MIT License. Details: README and CHANGELOG on main.
+          '@ | Set-Content -Encoding utf8 release-notes.md
+          gh release create v0.7.1 Bubbl-v0.7.1-Windows-CI.zip Bubbl-v0.7.1-Windows-CI.zip.sha256 --repo "${{ github.repository }}" --verify-tag --title "Bubbl 0.7.1" --notes-file release-notes.md
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
