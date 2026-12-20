@@ -16,6 +16,8 @@ Visit [GitHub Releases](https://github.com/PlesnivejSejra/Bubbl/releases) for re
 
 **Language:** Version 0.8 supports Czech and English. By default, Bubbl uses Czech on Czech Windows and English elsewhere. Choose **Jazyk / Language** in the dashboard to override the language, then quit Bubbl from the system tray and launch it again. Existing notes and application names are not translated. Version 0.7.1 remains Czech-only.
 
+**Startup (0.8.1):** Enable **Start minimized to system tray** in the dashboard to keep the main window hidden on the next launch, including Windows sign-in if automatic startup is enabled. The two options are independent. Double-click the tray icon to open the dashboard. Notes and the global shortcut remain active.
+
 ## Project status
 
 The latest confirmed working version is **0.8**, which adds Czech and English localization. The project owner has confirmed it works on Windows, and the automated Windows build and localization checks passed. The Git history was reconstructed from preserved development snapshots rather than original commits. See the [changelog](CHANGELOG.md) and [import history](docs/HISTORIE.md) (in Czech).
@@ -59,7 +61,7 @@ If compilation fails, check `sestaveni.log`. If you change the installation fold
 
 ## Data and privacy
 
-Notes are stored in `%LOCALAPPDATA%\Bubbl\profiles.json`. Back up this directory before upgrading. Version 0.7 creates a `profiles.json.pre-v07` backup. Do not use an older version with newer data without restoring the appropriate backup. Keep personal notes and local logs out of the repository. The language preference is stored separately in `%LOCALAPPDATA%\Bubbl\language.txt`.
+Notes are stored in `%LOCALAPPDATA%\Bubbl\profiles.json`. Back up this directory before upgrading. Version 0.7 creates a `profiles.json.pre-v07` backup. Do not use an older version with newer data without restoring the appropriate backup. Keep personal notes and local logs out of the repository. The language and minimized-start preferences are stored separately in `%LOCALAPPDATA%\Bubbl\language.txt` and `%LOCALAPPDATA%\Bubbl\start-minimized.txt`.
 
 ## Repository structure
 

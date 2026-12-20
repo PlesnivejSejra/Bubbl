@@ -1,4 +1,4 @@
-﻿BUBBL 0.7.1 — plovoucí strom poznámek pro Windows
+﻿BUBBL 0.8.1 — plovoucí strom poznámek pro Windows
 ================================================
 
 AKTUALIZACE
@@ -11,6 +11,11 @@ AKTUALIZACE
    také záloha profiles.json.pre-v03. Starší verzi nepoužívej nad novým
    formátem pozic; pro návrat obnov tuto zálohu.
 5. Autostart při změně složky vypni a znovu zapni v nové verzi.
+
+NOVINKY 0.8.1
+- Po spuštění minimalizovat do lišty: volba vedle autostartu.
+- Platí od dalšího spuštění; přehled otevřeš dvojklikem na ikonu u hodin.
+- Nastavení je nezávislé na autostartu a nemění poznámky.
 
 NOVINKY 0.8
 - Čeština a angličtina; výchozí volba podle jazyka Windows.

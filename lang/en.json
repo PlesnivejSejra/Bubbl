@@ -24,6 +24,7 @@
   "launch": "Launch",
   "demo": "Try bubbles",
   "start_windows": "Start Bubbl when signing in to Windows",
+  "start_minimized": "Start minimized to system tray",
   "overlay_hint": "Click the title-bar icon to open notes. Notes hide when switching apps or entering fullscreen.",
   "open_apps": "Open applications",
   "search_hint": "Search application names or notes",
