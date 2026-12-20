@@ -13,7 +13,7 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Sestavení Bubbl
         shell: cmd
         run: call Sestavit.cmd
@@ -25,7 +25,7 @@ jobs:
         run: .\tests\Test-StartupPreference.ps1
       - name: Záznam sestavení
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: sestaveni-log
           path: sestaveni.log
@@ -37,7 +37,7 @@ jobs:
           Copy-Item Bubbl.exe, Ukazka.json, LICENSE -Destination dist
           Copy-Item docs/QUICKSTART.txt -Destination dist/README.txt
       - name: Sestavená aplikace
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Bubbl-Windows
           path: dist/
