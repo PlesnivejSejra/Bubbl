@@ -4,6 +4,7 @@ Historie je zpětně rekonstruována z archivů připravených během vývoje v 
 
 | Verze | Změny |
 |---|---|
+| 0.8.1 | Volitelné spuštění přímo do oznamovací oblasti bez zobrazení přehledu; samostatná volba vedle autostartu, v češtině i angličtině. |
 | 0.8 | Čeština a angličtina, automatický výběr podle jazyka Windows, ruční volba v přehledu s účinkem po restartu. Překlady zabudované do EXE; formát poznámek beze změny. |
 | 0.7.1 | Oprava dvou kolizí lokálních proměnných CS0136; funkce a formát dat beze změny. |
 | 0.7 | Animace, pružnost, korekce překryvu, stavy a ukazatele dokončení; ikonka s počtem poznámek, náhled a rychlé vytvoření; Ctrl+Alt+B, Shift+tažení, vyhledávání a správa poznámek v přehledu. |
@@ -19,6 +20,7 @@ Historie je zpětně rekonstruována z archivů připravených během vývoje v 
 
 ## Otevřené ověření
 
+- Verze 0.8.1: ověřit start s přehledem i bez něj, uložení volby, nezávislost na autostartu, otevření z lišty a globální zkratku před prvním otevřením přehledu.
 - Funkčnost verze 0.8 ve Windows potvrdil autor; automatické sestavení a kontroly lokalizace prošly.
 - Fullscreen, různé titulky oken a smíšené DPI monitorů.
 - Animace, přesun větví a globální klávesová zkratka.

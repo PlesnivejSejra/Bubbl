@@ -27,6 +27,8 @@ Hotové balíčky pro Windows najdeš v sekci [Releases](https://github.com/Ples
 
 **Jazyk:** Verze 0.8 podporuje češtinu a angličtinu. Automaticky použije češtinu na českých Windows, jinak angličtinu. V přehledu lze jazyk změnit tlačítkem **Jazyk / Language**. Poté Bubbl ukonči přes ikonu u hodin a znovu spusť. Existující poznámky a názvy aplikací se nepřekládají. Verze 0.7.1 je pouze česky.
 
+**Spuštění (0.8.1):** Zaškrtni **Po spuštění minimalizovat do lišty**, aby se při dalším spuštění Bubbl přehled nezobrazil, a to i při přihlášení do Windows, pokud je zapnutý autostart. Obě volby jsou nezávislé. Přehled otevřeš dvojklikem na ikonu u hodin. Poznámky i globální zkratka zůstanou aktivní.
+
 ## Sestavení ze zdrojového kódu
 
 Windows 10/11, .NET Framework 4.7.2 nebo 4.8 a dostupný kompilátor C#. Bez externích knihoven.
@@ -56,7 +58,7 @@ Při chybě sestavení zkontroluj `sestaveni.log`. Při změně instalační slo
 
 ## Data a soukromí
 
-Data: `%LOCALAPPDATA%\Bubbl\profiles.json`. Před aktualizací doporučujeme zálohu této složky. Verze 0.7 vytváří `profiles.json.pre-v07`. Starší verzi nepoužívej nad novým formátem bez obnovy odpovídající zálohy. Osobní poznámky a logy nepatří do GitHubu. Volba jazyka je uložena odděleně v `%LOCALAPPDATA%\Bubbl\language.txt`.
+Data: `%LOCALAPPDATA%\Bubbl\profiles.json`. Před aktualizací doporučujeme zálohu této složky. Verze 0.7 vytváří `profiles.json.pre-v07`. Starší verzi nepoužívej nad novým formátem bez obnovy odpovídající zálohy. Osobní poznámky a logy nepatří do GitHubu. Volba jazyka a spuštění do lišty jsou uloženy odděleně v `%LOCALAPPDATA%\Bubbl\language.txt` a `%LOCALAPPDATA%\Bubbl\start-minimized.txt`.
 
 ## Struktura
 

@@ -1,4 +1,4 @@
-Bubbl 0.8 - Windows 10/11
+Bubbl 0.8.1 - Windows 10/11
 MIT License - see LICENSE
 
 EN
@@ -8,6 +8,8 @@ Requires .NET Framework 4.7.2 or 4.8.
 Language: Czech on Czech Windows, English elsewhere by default.
 Choose Jazyk / Language in the dashboard, save, then quit Bubbl
 from its system tray menu and launch it again.
+Optional: enable Start minimized to system tray for the next launch.
+Double-click the tray icon to open the dashboard.
 Quit the previous version before upgrading. Existing notes are kept
 in %LOCALAPPDATA%\Bubbl\profiles.json; back up this directory first.
 
@@ -18,6 +20,8 @@ Vyžaduje .NET Framework 4.7.2 nebo 4.8.
 Jazyk: čeština na českých Windows, jinak angličtina.
 V přehledu vyber Jazyk / Language, ulož, ukonči Bubbl přes ikonu
 u hodin a znovu jej spusť.
+Volitelně zaškrtni Po spuštění minimalizovat do lišty.
+Přehled při skrytém startu otevřeš dvojklikem na ikonu u hodin.
 Před aktualizací ukonči starou verzi. Poznámky zůstávají v
 %LOCALAPPDATA%\Bubbl\profiles.json; tuto složku nejprve zálohuj.
 

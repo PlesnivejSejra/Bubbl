@@ -24,6 +24,7 @@
   "launch": "Spustit",
   "demo": "Vyzkoušet bubliny",
   "start_windows": "Spouštět Bubbl při přihlášení do Windows",
+  "start_minimized": "Po spuštění minimalizovat do lišty",
   "overlay_hint": "Ikona u titulku aplikace otevře poznámky. Při přepnutí programu nebo fullscreenu se skryjí.",
   "open_apps": "Otevřené aplikace",
   "search_hint": "Hledat název aplikace nebo poznámky",
