@@ -7,19 +7,21 @@ $type = $assembly.GetType('Bubbl.Store', $true)
 $flags = [Reflection.BindingFlags]'Static,NonPublic'
 $read = $type.GetMethod('ReadStartMinimized', $flags)
 $save = $type.GetMethod('SaveStartMinimized', $flags)
-$dir = Join-Path ([IO.Path]::GetTempPath()) ('Bubbl-startup-test-' + [Guid]::NewGuid().ToString('N'))
-$path = Join-Path $dir 'start-minimized.txt'
+$dir = [IO.Path]::Combine([IO.Path]::GetTempPath(), ('Bubbl-startup-test-' + [Guid]::NewGuid().ToString('N')))
+$path = [IO.Path]::Combine($dir, 'start-minimized.txt')
+# Reflection requires the underlying CLR string, not a PowerShell PSObject wrapper.
+$argPath = $path.PSObject.BaseObject
 try {
-    if ($read.Invoke($null, @($path))) { throw 'Missing preference must default to false' }
-    $save.Invoke($null, @($path, $true))
-    if (-not $read.Invoke($null, @($path))) { throw 'Enabled preference was not saved' }
-    $save.Invoke($null, @($path, $false))
-    if ($read.Invoke($null, @($path))) { throw 'Disabled preference was not saved' }
-    $save.Invoke($null, @($path, $true))
-    if (-not $read.Invoke($null, @($path))) { throw 'Re-enabled preference was not saved' }
+    if ($read.Invoke($null, @($argPath))) { throw 'Missing preference must default to false' }
+    $save.Invoke($null, @($argPath, $true))
+    if (-not $read.Invoke($null, @($argPath))) { throw 'Enabled preference was not saved' }
+    $save.Invoke($null, @($argPath, $false))
+    if ($read.Invoke($null, @($argPath))) { throw 'Disabled preference was not saved' }
+    $save.Invoke($null, @($argPath, $true))
+    if (-not $read.Invoke($null, @($argPath))) { throw 'Re-enabled preference was not saved' }
     if (Test-Path ($path + '.tmp')) { throw 'Temporary file was not cleaned up' }
     [IO.File]::WriteAllText($path, 'invalid preference')
-    if ($read.Invoke($null, @($path))) { throw 'Invalid preference must default to false' }
+    if ($read.Invoke($null, @($argPath))) { throw 'Invalid preference must default to false' }
 } finally {
     if (Test-Path $dir) { Remove-Item $dir -Recurse -Force }
 }
