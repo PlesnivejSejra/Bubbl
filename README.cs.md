@@ -10,7 +10,7 @@ Bubbl je minimalistický správce poznámek navázaných na aplikace a hry. Mís
 
 ## Stav projektu
 
-Poslední potvrzená funkční verze je **0.8**, která přidává české a anglické rozhraní. Funkčnost ve Windows potvrdil autor; automatické sestavení a kontroly lokalizace prošly. Historie Git je rekonstrukcí dochovaných snímků, ne původními commity. Podrobnosti viz [CHANGELOG](CHANGELOG.md) a [historie importu](docs/HISTORIE.md).
+**0.8.1** přidává možnost spuštění do lišty. Automatické sestavení na Windows, kontroly lokalizace a ukládání volby prošly. Interaktivní chování při spuštění zbývá ověřit. Poslední verze výslovně potvrzená autorem jako funkční je **0.8**, která přidává české a anglické rozhraní. Funkčnost ve Windows potvrdil autor; automatické sestavení a kontroly lokalizace prošly. Historie Git je rekonstrukcí dochovaných snímků, ne původními commity. Podrobnosti viz [CHANGELOG](CHANGELOG.md) a [historie importu](docs/HISTORIE.md).
 
 ## Funkce
 

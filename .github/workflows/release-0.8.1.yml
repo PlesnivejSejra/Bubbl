@@ -1,0 +1,73 @@
+name: Publish Bubbl 0.8.1
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release-0.8.1.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: release-v0.8.1
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      SOURCE_SHA: 9dd9f9a4a3ba604170443fc1bca20da409dda90b
+      BUILD_RUN: '50619568483'
+      TAG: v0.8.1
+    steps:
+      - name: Retrieve successful Windows build
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/actions/runs/$BUILD_RUN" --jq '.head_sha + " " + .conclusion' | grep -Fx "$SOURCE_SHA success"
+          gh run download "$BUILD_RUN" --repo "$REPO" --name Bubbl-Windows --dir dist
+          for file in Bubbl.exe Ukazka.json LICENSE README.txt; do
+            test -s "dist/$file"
+          done
+          (cd dist && zip -q ../Bubbl-v0.8.1-Windows.zip Bubbl.exe Ukazka.json LICENSE README.txt)
+          sha256sum Bubbl-v0.8.1-Windows.zip > Bubbl-v0.8.1-Windows.zip.sha256
+      - name: Publish stable release
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            echo "Release already exists; not replacing any assets."
+            exit 0
+          fi
+          if ref=$(gh api "repos/$REPO/git/ref/tags/$TAG" --jq '.object.sha' 2>/dev/null); then
+            test "$ref" = "$SOURCE_SHA" || { echo "Existing tag differs from tested commit"; exit 1; }
+          fi
+          cat > release-notes.md <<'EOF'
+          ## English
+          - New **Start minimized to system tray** checkbox, independent of automatic startup with Windows.
+          - When enabled, Bubbl starts in the notification area without opening its dashboard. Double-click the tray icon or use its menu to open the dashboard.
+          - The preference is saved immediately and takes effect on the next launch. Default: off.
+          - Czech and English interface; existing notes and profiles remain unchanged.
+          - Windows build, localization and startup preference tests passed. Interactive tray and Windows sign-in behavior still requires manual verification.
+
+          **Download:** Extract Bubbl-v0.8.1-Windows.zip and run Bubbl.exe. No installation required. Windows 10/11 with .NET Framework 4.7.2 or 4.8. Quit the old version and back up your notes before upgrading. Keep Ukazka.json beside the executable for the demo.
+
+          ## Čeština
+          - Nová volba **Po spuštění minimalizovat do lišty**, nezávislá na automatickém spuštění s Windows.
+          - Při zapnutí Bubbl startuje do oznamovací oblasti bez zobrazení přehledu. Přehled otevřeš dvojklikem na ikonu u hodin nebo přes její nabídku.
+          - Nastavení se uloží okamžitě a projeví se při příštím spuštění. Výchozí stav: vypnuto.
+          - České i anglické rozhraní; dosavadní poznámky a profily se nemění.
+          - Automatické sestavení na Windows, kontroly lokalizace a ukládání volby prošly. Interaktivní chování lišty a spuštění při přihlášení do Windows ještě vyžadují ruční ověření.
+
+          **Stažení:** Rozbal Bubbl-v0.8.1-Windows.zip a spusť Bubbl.exe. Bez instalace. Windows 10/11 s .NET Framework 4.7.2 nebo 4.8. Před aktualizací ukonči starou verzi a zálohuj poznámky. Ukazka.json ponech vedle EXE pro ukázku.
+
+          MIT License. Package uses the executable from the successful [Windows build](https://github.com/PlesnivejSejra/Bubbl/actions/runs/50619568483).
+          EOF
+          gh release create "$TAG" Bubbl-v0.8.1-Windows.zip Bubbl-v0.8.1-Windows.zip.sha256 --repo "$REPO" --target "$SOURCE_SHA" --title "Bubbl 0.8.1" --notes-file release-notes.md --latest
+          gh release view "$TAG" --repo "$REPO" --json url,isDraft,isPrerelease,assets

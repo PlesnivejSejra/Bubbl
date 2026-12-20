@@ -20,7 +20,7 @@ Historie je zpětně rekonstruována z archivů připravených během vývoje v 
 
 ## Otevřené ověření
 
-- Verze 0.8.1: ověřit start s přehledem i bez něj, uložení volby, nezávislost na autostartu, otevření z lišty a globální zkratku před prvním otevřením přehledu.
+- Verze 0.8.1: [automatické sestavení na Windows a kontroly lokalizace a ukládání volby prošly](https://github.com/PlesnivejSejra/Bubbl/actions/runs/50619568483). Ručně ještě ověřit start s přehledem i bez něj, nezávislost na autostartu, otevření z lišty a globální zkratku před prvním otevřením přehledu.
 - Funkčnost verze 0.8 ve Windows potvrdil autor; automatické sestavení a kontroly lokalizace prošly.
 - Fullscreen, různé titulky oken a smíšené DPI monitorů.
 - Animace, přesun větví a globální klávesová zkratka.

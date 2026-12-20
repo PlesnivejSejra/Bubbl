@@ -20,7 +20,7 @@ Visit [GitHub Releases](https://github.com/PlesnivejSejra/Bubbl/releases) for re
 
 ## Project status
 
-The latest confirmed working version is **0.8**, which adds Czech and English localization. The project owner has confirmed it works on Windows, and the automated Windows build and localization checks passed. The Git history was reconstructed from preserved development snapshots rather than original commits. See the [changelog](CHANGELOG.md) and [import history](docs/HISTORIE.md) (in Czech).
+**0.8.1** adds optional startup minimized to the system tray. Its Windows build, localization and startup preference tests passed. Interactive startup behavior remains to be verified. The last version explicitly confirmed working by the project owner is **0.8**, which adds Czech and English localization. The project owner has confirmed it works on Windows, and the automated Windows build and localization checks passed. The Git history was reconstructed from preserved development snapshots rather than original commits. See the [changelog](CHANGELOG.md) and [import history](docs/HISTORIE.md) (in Czech).
 
 ## Features
 
